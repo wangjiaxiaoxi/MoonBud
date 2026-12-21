@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+set(IDF_TARGET "esp32s3")
+set(PROJECT_VER "0.1.56")
+if(MB_COMMUNITY)
+    string(APPEND PROJECT_VER "-community")
+endif()
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(moonbud)

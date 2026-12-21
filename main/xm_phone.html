@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>MoonBud 我的专辑</title>
+<style>body{max-width:28em;margin:8vh auto;padding:0 6%;background:#101d35;color:#f7f9ff;font:17px/1.65 system-ui}small{color:#84e4cb}p{color:#c7d6ed}input,textarea,button{display:block;box-sizing:border-box;width:100%;margin:8px 0 20px;border:1px solid #45617e;border-radius:16px;background:#1c304e;color:inherit;font:inherit;padding:14px}button{background:#83e7ce;color:#102c31;font-weight:bold}button:disabled{opacity:.6}</style>
+<small>MoonBud · 喜马拉雅</small><h1>添加专辑</h1><p>在喜马拉雅的专辑页复制分享链接，或输入专辑数字 ID。仅支持有公开订阅源的专辑。</p>
+<form id="form" method="post"><label>专辑链接或 ID<textarea id="link" rows="3" required maxlength="1024" placeholder="https://www.ximalaya.com/album/…"></textarea></label>
+<label>显示名称<input id="album" placeholder="例如 小小科学家" maxlength="12" required></label>
+<button id="add">发送到小泽</button></form><p id="msg" role="status">请在可信的家庭 Wi-Fi 下使用。无需输入账号或密码。</p>
+<script>
+function albumId(text){
+ const s=text.trim();
+ if(/^[1-9]\d{0,10}$/.test(s))return s;
+ const m=s.match(/https?:\/\/(?:www\.|m\.)?ximalaya\.com\/(?:[a-z]+\/)?album\/([1-9]\d{0,10})(?=$|[/?#\s，。】]|\.xml(?:$|[?#]))/i);
+ return m?m[1]:'';
+}
+const el=id=>document.getElementById(id);
+el('form').onsubmit=async e=>{
+ e.preventDefault();
+ const id=albumId(el('link').value),name=el('album').value.trim(),msg=el('msg');
+ if(!id||!name){msg.textContent='请填好名称，使用专辑长链接或数字 ID。单集和短链接请先在浏览器打开专辑页。';return}
+ el('add').disabled=true;
+ try{
+ const r=await fetch(location.pathname,{method:'POST',body:id+'\n'+name,credentials:'omit'});
+ if(!r.ok)throw Error();
+ el('form').hidden=true;msg.textContent='已发送。请在小泽屏幕上确认保存。';
+ }catch{msg.textContent='未能发送，请让手机和小泽连接同一 Wi-Fi，重新扫码。';el('add').disabled=false}
+};
+</script></html>

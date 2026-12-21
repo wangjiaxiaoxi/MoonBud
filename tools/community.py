@@ -1,0 +1,52 @@
+"""Package only the dedicated community build, never a device readback."""
+from pathlib import Path
+import hashlib, shutil, subprocess, sys, zipfile
+
+root = Path(__file__).resolve().parents[1]
+subprocess.run([sys.executable, str(root/'tools/validate.py'), '--community'], check=True)
+name = 'MoonBud-0.1.50-community'
+out = root/'dist'/name
+out.mkdir(parents=True, exist_ok=True)
+image = out/(name+'.bin')
+shutil.copyfile(root/'.sdk/hubbuild/moonbud-merged.bin', image)
+digest = hashlib.sha256(image.read_bytes()).hexdigest()
+checksum = out/'SHA256.txt'
+checksum.write_text(f'{digest}  {image.name}\n', encoding='ascii')
+info = out/'README.md'
+info.write_text("""# MoonBud 小泽 · 月夜与暖光双主题 AI 桌宠
+
+适配微雪 ESP32-S3-Touch-AMOLED-2.16，480 × 480，16 MB Flash，8 MB PSRAM。社区体验版 0.1.50-community。默认月夜，可选暖光庭院。
+
+左右滑动切换两屏桌面，从顶部下拉调节音量和亮度。在家长设置中可切换暖光庭院与月夜主题。试试触碰鱼缸里的斗鱼，或打开小游戏和识字卡。联网后可体验小泽语音对话、音乐歌词、儿童播客与定时熏听。社区版用编号替代预装播客封面。
+
+## 安装前必读
+
+仅限上述型号。先备份原固件和设置，断电取出私人 TF 卡。使用 ESP32-S3 整合镜像，烧录起始地址 0x0。此操作覆盖原系统和设置区，会清除本机网络及登录记录。不要将整合镜像写入应用地址。烧录完按复位键。
+
+## 联网与隐私
+
+首次使用可离线体验。由家长在设置中连接 2.4 GHz Wi-Fi。小泽使用第三方小智服务，需要家长启用和绑定，使用时语音会发送给服务端。网易云登录可选，持久保存需可写 TF 卡，请妥善保管卡和设备。转让前退出账号并清除个人配置。
+
+本项目由社区开发，与微雪及内容平台无官方隶属关系。在线内容受网络、服务接口、地区和账号权限影响。喜马拉雅仅提供精选公开节目入口，不支持账号同步。未附带歌曲、节目音频或会员权限。
+
+固件使用 ESP-IDF、微雪板级支持包、乐鑫组件及 Noto Sans CJK 字形。第三方许可请见 THIRD_PARTY.txt。交互参考 [Passport OS](https://github.com/manchunx7-bit/passport-os) 和 [同型号多媒体项目](https://github.com/iceyou2021/Waveshare-ESP32-S3-Touch-AMOLED-2.16-Multimedia-Play)。
+""", encoding='utf-8')
+licenses = [root/'.sdk/esp-idf-v5.5.4/LICENSE', root/'.sdk/refs/FONT_LICENSE',
+            root/'managed_components/lvgl__lvgl/LICENCE.txt']
+licenses += sorted((root/'managed_components').glob('*/LICENSE*'))
+notice = out/'THIRD_PARTY.txt'
+with notice.open('w', encoding='utf-8') as stream:
+    for path in licenses:
+        title = 'Noto Sans CJK SC Bold' if path.name=='FONT_LICENSE' else path.parent.name
+        stream.write('\n==== '+title+' ====\n'+path.read_text(encoding='utf-8')+'\n')
+files = [info, notice, checksum, image]
+for stem in ('launcher','courtyard','courtyard-controls'):
+    preview = out/(stem+'.png')
+    shutil.copyfile(root/'docs'/preview.name, preview)
+    files.append(preview)
+with zipfile.ZipFile(out.parent/(name+'.zip'), 'w', zipfile.ZIP_DEFLATED) as archive:
+    for path in files:
+        archive.write(path, path.name)
+with zipfile.ZipFile(out.parent/(name+'.zip')) as archive:
+    assert archive.testzip() is None and archive.read(image.name)==image.read_bytes()
+print(image.name, digest)

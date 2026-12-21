@@ -1,0 +1,7 @@
+#pragma once
+#include "esp_err.h"
+/* Numeric sentinels matching the pinned IDF 5.5.4 API. */
+#define ESP_ERR_ESP_TLS_CANNOT_RESOLVE_HOSTNAME 0x8001
+#define ESP_ERR_ESP_TLS_FAILED_CONNECT_TO_HOST 0x8004
+#define ESP_ERR_ESP_TLS_CONNECTION_TIMEOUT 0x8006
+#define ESP_ERR_MBEDTLS_SSL_HANDSHAKE_FAILED 0x801a

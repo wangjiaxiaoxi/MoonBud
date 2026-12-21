@@ -1,0 +1,34 @@
+menu "MoonBud child voice (local computer only)"
+
+config VL_BRIDGE_ENABLE
+    bool "Enable local Windows speech bridge and push-to-talk capture"
+    default n
+    select ESP_TLS_PSK_VERIFICATION
+    help
+        Enable only after the parent configures the local bridge.
+        Wi-Fi and PSK settings will be built into the private firmware.
+        Unless selected, the device plays its built-in Mandarin lessons
+        without connecting to Wi-Fi or reading the microphone.
+
+if VL_BRIDGE_ENABLE
+    config VL_WIFI_SSID
+        string "Home Wi-Fi SSID (2.4 GHz)"
+        default ""
+    config VL_WIFI_PASSWORD
+        string "Home WPA2/WPA3 password"
+        default ""
+    config VL_BRIDGE_IPV4
+        string "Windows host private IPv4, e.g. 192.168.1.20"
+        default ""
+    config VL_BRIDGE_PORT
+        int "Windows speech bridge TLS port"
+        range 1024 65535
+        default 48622
+    config VL_BRIDGE_PSK_HEX
+        string "Pairing secret: 64 random hex digits"
+        default ""
+        help
+            Must match MOONBUD_PSK on the computer. Never commit the secret.
+endif
+
+endmenu

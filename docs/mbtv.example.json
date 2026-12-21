@@ -1,0 +1,8 @@
+{
+  "enabled": false,
+  "wifi_ssid": "",
+  "wifi_password": "",
+  "host": "",
+  "port": 8754,
+  "channels": []
+}

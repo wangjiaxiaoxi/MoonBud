@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "audio_kind": "mandarin_spoken_word_in_context",
+  "audio_sample_rate": 16000,
+  "audio_channels": 1,
+  "audio_encoding": "s16le_pcm",
+  "title": "拼音乐园",
+  "prompt": "选一个，跟着小星星画声调",
+  "tones": [
+    {
+      "tone": 1,
+      "label": "一声",
+      "cue": "平平走",
+      "pitch_levels": [
+        5,
+        5
+      ]
+    },
+    {
+      "tone": 2,
+      "label": "二声",
+      "cue": "往上滑",
+      "pitch_levels": [
+        3,
+        5
+      ]
+    },
+    {
+      "tone": 3,
+      "label": "三声",
+      "cue": "先下去，再抬头",
+      "pitch_levels": [
+        2,
+        1,
+        4
+      ]
+    },
+    {
+      "tone": 4,
+      "label": "四声",
+      "cue": "往下滑",
+      "pitch_levels": [
+        5,
+        1
+      ]
+    }
+  ],
+  "finals": [
+    {
+      "key": "a",
+      "symbol": "a",
+      "mouth_cue": "嘴巴自然张开",
+      "cards": [
+        {
+          "id": "a1",
+          "tone": 1,
+          "marked": "ā",
+          "example": {
+            "syllable": "lā",
+            "word": "拉链",
+            "focus": "拉",
+            "spoken_text": "拉上拉链。"
+          },
+          "clip": null
+        },
+        {
+          "id": "a2",
+          "tone": 2,
+          "marked": "á",
+          "example": {
+            "syllable": "bá",
+            "word": "拔萝卜",
+            "focus": "拔",
+            "spoken_text": "小兔拔萝卜。"
+          },
+          "clip": null
+        },
+        {
+          "id": "a3",
+          "tone": 3,
+          "marked": "ǎ",
+          "example": {
+            "syllable": "mǎ",
+            "word": "木马",
+            "focus": "马",
+            "spoken_text": "摇一摇木马。"
+          },
+          "clip": null
+        },
+        {
+          "id": "a4",
+          "tone": 4,
+          "marked": "à",
+          "example": {
+            "syllable": "dà",
+            "word": "大球",
+            "focus": "大",
+            "spoken_text": "这是一个大球。"
+          },
+          "clip": null
+        }
+      ]
+    },
+    {
+      "key": "o",
+      "symbol": "o",
+      "mouth_cue": "嘴唇轻轻拢圆",
+      "cards": [
+        {
+          "id": "o1",
+          "tone": 1,
+          "marked": "ō",
+          "example": null,
+          "clip": null
+        },
+        {
+          "id": "o2",
+          "tone": 2,
+          "marked": "ó",
+          "example": null,
+          "clip": null
+        },
+        {
+          "id": "o3",
+          "tone": 3,
+          "marked": "ǒ",
+          "example": null,
+          "clip": null
+        },
+        {
+          "id": "o4",
+          "tone": 4,
+          "marked": "ò",
+          "example": null,
+          "clip": null
+        }
+      ],
+      "note": "先看声调线，跟着小星星走。",
+      "adult_note": "o 暂不配例音，不用喔或波的整音节冒充单韵母。"
+    },
+    {
+      "key": "e",
+      "symbol": "e",
+      "mouth_cue": "嘴巴微开，嘴唇放松",
+      "cards": [
+        {
+          "id": "e1",
+          "tone": 1,
+          "marked": "ē",
+          "example": {
+            "syllable": "chē",
+            "word": "火车",
+            "focus": "车",
+            "spoken_text": "火车开走啦。"
+          },
+          "clip": null
+        },
+        {
+          "id": "e2",
+          "tone": 2,
+          "marked": "é",
+          "example": {
+            "syllable": "é",
+            "word": "白鹅",
+            "focus": "鹅",
+            "spoken_text": "白鹅在游水。"
+          },
+          "clip": null
+        },
+        {
+          "id": "e3",
+          "tone": 3,
+          "marked": "ě",
+          "example": {
+            "syllable": "kě",
+            "word": "口渴",
+            "focus": "渴",
+            "spoken_text": "跑完有点渴。"
+          },
+          "clip": null
+        },
+        {
+          "id": "e4",
+          "tone": 4,
+          "marked": "è",
+          "example": {
+            "syllable": "è",
+            "word": "肚子饿",
+            "focus": "饿",
+            "spoken_text": "肚子有点饿。"
+          },
+          "clip": null
+        }
+      ]
+    },
+    {
+      "key": "i",
+      "symbol": "i",
+      "mouth_cue": "嘴唇轻轻向两边展开",
+      "cards": [
+        {
+          "id": "i1",
+          "tone": 1,
+          "marked": "ī",
+          "example": {
+            "syllable": "jī",
+            "word": "小鸡",
+            "focus": "鸡",
+            "spoken_text": "小鸡在找米。"
+          },
+          "clip": null
+        },
+        {
+          "id": "i2",
+          "tone": 2,
+          "marked": "í",
+          "example": {
+            "syllable": "lí",
+            "word": "梨子",
+            "focus": "梨",
+            "spoken_text": "把梨洗干净。"
+          },
+          "clip": null
+        },
+        {
+          "id": "i3",
+          "tone": 3,
+          "marked": "ǐ",
+          "example": {
+            "syllable": "mǐ",
+            "word": "白米",
+            "focus": "米",
+            "spoken_text": "碗里有白米。"
+          },
+          "clip": null
+        },
+        {
+          "id": "i4",
+          "tone": 4,
+          "marked": "ì",
+          "example": {
+            "syllable": "lì",
+            "word": "用力",
+            "focus": "力",
+            "spoken_text": "我用力推小车。"
+          },
+          "clip": null
+        }
+      ]
+    },
+    {
+      "key": "u",
+      "symbol": "u",
+      "mouth_cue": "嘴唇轻轻向前拢圆",
+      "cards": [
+        {
+          "id": "u1",
+          "tone": 1,
+          "marked": "ū",
+          "example": {
+            "syllable": "zhū",
+            "word": "小猪",
+            "focus": "猪",
+            "spoken_text": "小猪来玩球。"
+          },
+          "clip": null
+        },
+        {
+          "id": "u2",
+          "tone": 2,
+          "marked": "ú",
+          "example": {
+            "syllable": "zhú",
+            "word": "竹子",
+            "focus": "竹",
+            "spoken_text": "熊猫在吃竹子。"
+          },
+          "clip": null
+        },
+        {
+          "id": "u3",
+          "tone": 3,
+          "marked": "ǔ",
+          "example": {
+            "syllable": "tǔ",
+            "word": "泥土",
+            "focus": "土",
+            "spoken_text": "花盆装的是泥土。"
+          },
+          "clip": null
+        },
+        {
+          "id": "u4",
+          "tone": 4,
+          "marked": "ù",
+          "example": {
+            "syllable": "tù",
+            "word": "白兔",
+            "focus": "兔",
+            "spoken_text": "白兔在跳。"
+          },
+          "clip": null
+        }
+      ]
+    },
+    {
+      "key": "v",
+      "symbol": "ü",
+      "mouth_cue": "像发 i 一样放舌头，再把嘴唇轻轻拢圆",
+      "cards": [
+        {
+          "id": "v1",
+          "tone": 1,
+          "marked": "ǖ",
+          "example": {
+            "syllable": "xū",
+            "word": "胡须",
+            "focus": "须",
+            "spoken_text": "小猫有胡须。",
+            "note": "x 后面写 u，读的还是 ü。"
+          },
+          "clip": null
+        },
+        {
+          "id": "v2",
+          "tone": 2,
+          "marked": "ǘ",
+          "example": {
+            "syllable": "yú",
+            "word": "小鱼",
+            "focus": "鱼",
+            "spoken_text": "小鱼摆尾巴。",
+            "note": "这个音节写 yú，读的还是 ü。"
+          },
+          "clip": null
+        },
+        {
+          "id": "v3",
+          "tone": 3,
+          "marked": "ǚ",
+          "example": {
+            "syllable": "nǚ",
+            "word": "女孩",
+            "focus": "女",
+            "spoken_text": "女孩在画花。",
+            "note": "n 后面的 ü 保留两点。"
+          },
+          "clip": null
+        },
+        {
+          "id": "v4",
+          "tone": 4,
+          "marked": "ǜ",
+          "example": {
+            "syllable": "lǜ",
+            "word": "绿叶",
+            "focus": "绿",
+            "spoken_text": "树上有片绿叶。",
+            "note": "l 后面的 ü 保留两点。"
+          },
+          "clip": null
+        }
+      ]
+    }
+  ]
+}
