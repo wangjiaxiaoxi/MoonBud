@@ -4,7 +4,8 @@ import hashlib, shutil, subprocess, sys, zipfile
 
 root = Path(__file__).resolve().parents[1]
 subprocess.run([sys.executable, str(root/'tools/validate.py'), '--community'], check=True)
-name = 'MoonBud-0.1.50-community'
+version = '0.1.56'
+name = f'MoonBud-{version}-community'
 out = root/'dist'/name
 out.mkdir(parents=True, exist_ok=True)
 image = out/(name+'.bin')
@@ -13,9 +14,17 @@ digest = hashlib.sha256(image.read_bytes()).hexdigest()
 checksum = out/'SHA256.txt'
 checksum.write_text(f'{digest}  {image.name}\n', encoding='ascii')
 info = out/'README.md'
-info.write_text("""# MoonBud 小泽 · 月夜与暖光双主题 AI 桌宠
+info.write_text(f"""# MoonBud 小泽 · 月夜与暖光双主题 AI 桌宠
 
-适配微雪 ESP32-S3-Touch-AMOLED-2.16，480 × 480，16 MB Flash，8 MB PSRAM。社区体验版 0.1.50-community。默认月夜，可选暖光庭院。
+适配微雪 ESP32-S3-Touch-AMOLED-2.16，480 × 480，16 MB Flash，8 MB PSRAM。社区体验版 {version}-community。默认月夜，可选暖光庭院。
+
+[查看本版源码](https://github.com/wangjiaxiaoxi/MoonBud/tree/v{version}) · [下载与校验](https://github.com/wangjiaxiaoxi/MoonBud/releases/tag/v{version})
+
+## 本版更新
+
+播放网易云音乐、网易云播客、喜马拉雅或收音机时，从底边中央上滑回桌面继续听。点迷你播放器的标题返回播放页，也可以下拉控制播放。打开小泽 AI 或电视时会停止后台音频。
+
+点桌面时间旁的时钟图标查看最近 8 条播放记录。联网后点选歌曲或节目可从上次保存的位置继续，电台返回直播。历史保存在本机，可手动清空。长节目定位可能需要等待，突然断电可能丢失最近约一分钟的进度。
 
 左右滑动切换两屏桌面，从顶部下拉调节音量和亮度。在家长设置中可切换暖光庭院与月夜主题。试试触碰鱼缸里的斗鱼，或打开小游戏和识字卡。联网后可体验小泽语音对话、音乐歌词、儿童播客与定时熏听。社区版用编号替代预装播客封面。
 
@@ -40,7 +49,7 @@ with notice.open('w', encoding='utf-8') as stream:
         title = 'Noto Sans CJK SC Bold' if path.name=='FONT_LICENSE' else path.parent.name
         stream.write('\n==== '+title+' ====\n'+path.read_text(encoding='utf-8')+'\n')
 files = [info, notice, checksum, image]
-for stem in ('launcher','courtyard','courtyard-controls'):
+for stem in ('launcher','courtyard','courtyard-controls','mini'):
     preview = out/(stem+'.png')
     shutil.copyfile(root/'docs'/preview.name, preview)
     files.append(preview)

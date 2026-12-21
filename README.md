@@ -1,5 +1,11 @@
 # 小月芽 MoonBud · AI 桌面机器人 0.1.56 测试候选
 
+[下载 0.1.56 社区版固件](https://github.com/wangjiaxiaoxi/MoonBud/releases/tag/v0.1.56) · [对应版本源码](https://github.com/wangjiaxiaoxi/MoonBud/tree/v0.1.56) · [微雪社区项目](https://hub.waveshare.net/projects/WS-N32JXTDT)
+
+仅适用于 **ESP32-S3-Touch-AMOLED-2.16**（480 × 480，16 MB Flash，8 MB PSRAM）。下载社区版 ZIP，解压后按包内 README 操作，用 SHA256.txt 校验 BIN。社区版以编号替代预装播客封面。微雪页面的版本以所选 BIN 文件名为准。
+
+**先备份。社区版整合镜像写入 0x0 会覆盖设备设置和登录记录。** 不要将该镜像写入 0x10000。需要保留设置的用户请勿直接刷整合镜像。
+
 ## 后台播放和续播
 
 播放网易云歌曲、网易云播客、喜马拉雅或收音机时，从屏幕底边中央向上滑回桌面。桌面仍可左右翻页。在设置、鱼缸和小游戏中也能继续听。进入小泽 AI、电视或需要发声的学习页面时会停止原音频。
