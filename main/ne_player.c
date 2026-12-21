@@ -42,6 +42,51 @@ static size_t total;
 static unsigned index_now,sub_batch,episode_batch;
 static bool has_more;
 static uint32_t album_cover;
+#ifdef ESP_PLATFORM
+/* Optional artwork never blocks the audio task. Auto-next can reuse the command
+ * generation, so pictures have a separate cancellation counter. */
+static atomic_uint picture_epoch=0x80000000U;
+static atomic_bool picture_busy;
+static char pending_picture[sizeof songs[0].picture];
+static struct {
+    ne_client_t request;
+    char url[sizeof songs[0].picture];
+} picture_job;
+static void fetch_picture(void *arg)
+{
+    (void)arg;
+    ne_client_t *req=&picture_job.request;
+    if(ne_cover_fetch(req,picture_job.url,req->current,NE_TILES)){
+        taskENTER_CRITICAL(&lock);
+        if(ne_active(req) && shared.view.state==NE_PLAYING)shared.view.cover=req->current;
+        taskEXIT_CRITICAL(&lock);
+    }
+    atomic_store(&picture_busy,false);
+    vTaskDelete(NULL);
+}
+void ne_picture_tick(const mb_view_t *ui)
+{
+    if((ui->mini.owner?ui->mini.owner:ui->page)!=NETEASE || ne_episodes(ui->ne.source) ||
+       !(ui->mini.locked || (ui->mini.owner && (ui->page==DESKTOP || ui->shade))) ||
+       (ui->ne.state!=NE_PLAYING && ui->ne.state!=NE_PAUSED) || ui->ne.cover ||
+       atomic_load(&picture_busy))return;
+    static unsigned tried;
+    unsigned epoch=atomic_load(&picture_epoch);
+    if(tried==epoch)return;
+    taskENTER_CRITICAL(&lock);
+    bool ready=epoch==atomic_load(&picture_epoch) && shared.view.state==NE_PLAYING;
+    if(ready)memcpy(picture_job.url,pending_picture,sizeof pending_picture);
+    taskEXIT_CRITICAL(&lock);
+    if(!ready)return;
+    tried=epoch;
+    if(!picture_job.url[0] || heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<65536)return;
+    picture_job.request.current=epoch;
+    picture_job.request.generation=&picture_epoch;
+    atomic_store(&picture_busy,true);
+    if(xTaskCreate(fetch_picture,"ne_picture",9216,NULL,2,NULL)!=pdPASS)
+        atomic_store(&picture_busy,false);
+}
+#endif
 static bool authenticated,saved,erase_failed;
 static uint64_t list_id;
 static unsigned source,cursor;
@@ -328,6 +373,14 @@ static bool play(unsigned pick)
     if((!authenticated && !ne_public(source)) || pick>=total){publish(NE_FAIL,NULL);return false;}
     index_now=pick;
     publish(NE_BUFFER,NULL);
+#ifdef ESP_PLATFORM
+    taskENTER_CRITICAL(&lock);
+    if(ne_active(&client)){
+        atomic_fetch_add(&picture_epoch,1);
+        memcpy(pending_picture,songs[pick].picture,sizeof pending_picture);
+    }
+    taskEXIT_CRITICAL(&lock);
+#endif
     char fields[140],url[NE_URL]={0};
     snprintf(fields,sizeof fields,"\"ids\":\"[%" PRIu64 "]\",\"level\":\"standard\",\"encodeType\":\"mp3\"",songs[pick].id);
     cJSON *doc;
@@ -461,6 +514,10 @@ static void command(operation_t op,unsigned pick,bool clear,unsigned src,const c
     taskENTER_CRITICAL(&lock);
     atomic_store(&stop,true);
     atomic_fetch_add(&generation,1);
+#ifdef ESP_PLATFORM
+    atomic_fetch_add(&picture_epoch,1);
+    pending_picture[0]=0;
+#endif
     atomic_store(&pod_seek,0);
     shared.op=op;shared.index=pick;shared.clear|=clear;
     shared.source=src;
@@ -474,6 +531,7 @@ static void command(operation_t op,unsigned pick,bool clear,unsigned src,const c
         shared.view=(ne_view_t){.state=op==POD_LOAD || op==POD_LIST?NE_FETCH:NE_BUFFER,.source=src,.index=pick};
     }else if(op==PLAY){
         shared.view.state=NE_BUFFER;shared.view.queue=false;shared.view.index=pick;
+        if(!ne_episodes(shared.view.source))shared.view.cover=0;
     }else if(op==SELECT_SOURCE || op==MENU || op==RESTORE || op==LOGOUT){
         shared.view=(ne_view_t){.state=op==MENU?NE_LIBRARY:NE_FETCH,.signed_in=shared.cached,.source=src};
     }else shared.view=(ne_view_t){.state=op==OPEN?NE_REQUEST:NE_OFFLINE};
@@ -725,7 +783,7 @@ static void tick_player(mb_view_t *ui,mb_page_t page)
     if(slide_start){
         int64_t elapsed=esp_timer_get_time()-slide_start;
         if(elapsed<0 || elapsed>=320000)slide_start=0;
-        else if(!ui->mini.owner)v->slide=16-(unsigned)(elapsed/20000);
+        else if(!ui->mini.owner && !ui->mini.locked)v->slide=16-(unsigned)(elapsed/20000);
     }
 }
 void ne_tick(mb_view_t *ui)

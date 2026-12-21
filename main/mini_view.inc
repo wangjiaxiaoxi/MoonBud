@@ -17,8 +17,10 @@ static void mini_draw(painter *d,const mb_view_t *v)
         panel(d,21,y-28,438,56,25,RGB(0x426077));
         panel(d,22,y-27,436,54,24,RGB(0x172F4C));
     }
-    disk(d,52,y,18,RGB(0x081626));ep_ring(d,52,y,13,RGB(0x39506B),false);
-    disk(d,52,y,7,RGB(0xEA5463));disk(d,52,y,2,IVORY);
+    if(!listen_cover(d,v,52,y,36)){
+        disk(d,52,y,18,RGB(0x081626));ep_ring(d,52,y,13,RGB(0x39506B),false);
+        disk(d,52,y,7,RGB(0xEA5463));disk(d,52,y,2,IVORY);
+    }
     if(m->owner==RADIO && n->source<MEDIA_CHANNELS)label(d,MB_RADIO_0+n->source,162,y,ink);
     else if(!n->title[0])label(d,MB_NE_LOADING,162,y,ink);
     else{

@@ -48,6 +48,7 @@ typedef struct {
     uint64_t id;
     uint32_t seconds;
     char title[NE_NAME],artist[NE_NAME];
+    char picture[192];
 } ne_track_t;
 /* Protected by the display/app lock in production; deterministic on host. */
 typedef struct { uint32_t queued,active,flushed,shown; } ne_paint_t;

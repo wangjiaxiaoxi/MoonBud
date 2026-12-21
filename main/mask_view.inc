@@ -39,8 +39,6 @@ static void robot_shell(painter *d,const mb_role_t *r,int dy)
     bool listening=r->mask_pose==MASK_HEAR,think=r->mask_pose==MASK_THINK;
     bool asleep=r->mask_pose==MASK_SLEEP;
     uint16_t lamp=asleep?RGB(0x697F99):think?HONEY:listening?RGB(0x57DFFF):MINT;
-    int phase=r->ms%800;
-    int pulse=min(phase,800-phase)/80;
     if(d->court){
         panel(d,236,84+dy,8,40,4,RGB(0xB07831));
         glass(d,240,87+dy,32,32,16,RGB(0xFFAD27));
@@ -57,10 +55,6 @@ static void robot_shell(painter *d,const mb_role_t *r,int dy)
             int width=118+j*2;
             row(d,222-width/2,143+dy+j,width,tint(RGB(0x52443B),RGB(0x281F1B),j));
         }
-        if(listening)for(int i=-7;i<=7;i++){
-            int h=5+(8-abs(i))*(1+(i+7+pulse)%4);
-            panel(d,237+i*15,361-h/2,6,h,3,JADE);
-        }
         return;
     }
     // Twin leaves on a short flexible stem.
@@ -74,7 +68,7 @@ static void robot_shell(painter *d,const mb_role_t *r,int dy)
         int x=i?416:64;
         box(d,x-27,185+dy,54,92,26,RGB(0x749CB7));
         box(d,x-25,186+dy,50,83,24,RGB(0xD6F2FF));
-        int h=listening?36+4*pulse:r->mouthing?29+4*(r->ms/100%4):30;
+        int h=listening?28+5*r->input_level:r->mouthing?29+4*(r->ms/100%4):30;
         box(d,x+(i?10:-20),229+dy-h/2,10,h,5,RGB(0x153951));
         box(d,x+(i?12:-18),232+dy-h/2,6,h-6,3,lamp);
     }
@@ -94,11 +88,19 @@ static void robot_shell(painter *d,const mb_role_t *r,int dy)
         }
     }
 }
-static void mask_facial(painter *d,const mb_role_t *r)
+static void mask_facial(painter *d,const mb_role_t *r,bool listening)
 {
     int phase_ms=r->ms%1600;
     int dy=min(phase_ms,1600-phase_ms)/160;
     robot_shell(d,r,dy);
+    if(listening && r->mask_pose==MASK_HEAR){
+        uint16_t active=d->court?JADE:MINT,quiet=d->court?WALNUT:SOFT;
+        static const uint8_t weights[]={3,5,8,5,9,13,9,5,8,5,3};
+        for(int i=0;i<11;i++){
+            int h=6+weights[i]*r->input_level/3;
+            panel(d,237+(i-5)*14,368-h/2,6,h,3,r->input_level?active:quiet);
+        }
+    }
     int x=163,z=317,y=210+dy,ym=270+dy;
     const uint16_t aqua=RGB(0x8EF5E1),soft=RGB(0x75D4C8),warm=RGB(0xFFCD8D);
     const int b=(r->ms/100)%4;

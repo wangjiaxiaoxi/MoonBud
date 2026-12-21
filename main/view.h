@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "xm_library.h"
 #include "recent.h"
+#include "ota_model.h"
 #include "bookmark.h"
 #include "chat_caption.h"
 #include "ne_model.h"
@@ -54,19 +55,19 @@ typedef enum {
   ACT_NE_MENU, ACT_NE_QUEUE, ACT_NE_MODE, ACT_NE_PREV, ACT_NE_NEXT, ACT_NE_FIND, ACT_NE_FM, ACT_NE_LOGIN, ACT_NE_SUBS, ACT_NE_TIMER, ACT_NE_BLUEY, ACT_NE_PRISM,
   ACT_NE_SOURCE_0, ACT_NE_SOURCE_7=ACT_NE_SOURCE_0+7,
   ACT_NE_ROW_0, ACT_NE_ROW_4=ACT_NE_ROW_0+4,
-  ACT_XZ_SETUP, ACT_CHAT_START, ACT_AUTO_TOGGLE, ACT_CHAT_TOGGLE, ACT_CAPTION_TOGGLE, ACT_WIFI_OPTIONS,
+  ACT_XZ_SETUP, ACT_CHAT_START, ACT_CHAT_INTERRUPT, ACT_AUTO_TOGGLE, ACT_CHAT_TOGGLE, ACT_CAPTION_TOGGLE, ACT_WIFI_OPTIONS,
   ACT_NET_SETUP, ACT_NET_CONNECT, ACT_NET_DISCONNECT, ACT_NET_FORGET, ACT_NET_HOST, ACT_NET_BIND, ACT_BIND_CANCEL,
   ACT_NET_CONFIRM, ACT_SYSTEM_HELP, ACT_STUDY_PREV, ACT_POPUP_CLOSE,
   ACT_NET_SCAN, ACT_WIFI_REFRESH, ACT_WIFI_AP_PREV, ACT_WIFI_AP_NEXT,
   ACT_WIFI_AP_0, ACT_WIFI_AP_4=ACT_WIFI_AP_0+4,
   ACT_WIFI_BANK_0, ACT_WIFI_BANK_3=ACT_WIFI_BANK_0+3, ACT_WIFI_ERASE,
   ACT_WIFI_JOIN, ACT_WIFI_DONE, ACT_WIFI_EYE, ACT_SHADE,
-  ACT_AR_MERGE,ACT_AR_SNAKE,ACT_AR_PAIRS,ACT_AR_JUMP,
+  ACT_AR_MERGE,ACT_AR_SNAKE,ACT_AR_PAIRS,ACT_AR_JUMP,ACT_AR_TTT,ACT_TTT_MODE,ACT_TTT_UNDO,
   ACT_AR_LEFT,ACT_AR_RIGHT,ACT_AR_UP,ACT_AR_DOWN,ACT_AR_BOARD,ACT_AR_RESTART,ACT_AR_PAUSE,
   ACT_AR_CARD,ACT_AR_LAST_CARD=ACT_AR_CARD+15,
-  ACT_THEME,ACT_XM_MINE,ACT_XM_ADD,ACT_XM_SAVE,ACT_XM_DELETE,ACT_XM_LAST=ACT_XM_DELETE+3,
+  ACT_UPDATE,ACT_UPDATE_RUN,ACT_THEME,ACT_XM_MINE,ACT_XM_ADD,ACT_XM_SAVE,ACT_XM_DELETE,ACT_XM_LAST=ACT_XM_DELETE+3,
   ACT_WIFI_CHAR_0, ACT_WIFI_CHAR_94=ACT_WIFI_CHAR_0+94,
-  ACT_MINI_OPEN, ACT_MINI_PLAY, ACT_MINI_NEXT, ACT_MINI_STOP, ACT_RECENT,
+  ACT_LISTEN_LOCK, ACT_LISTEN_UNLOCK, ACT_MINI_OPEN, ACT_MINI_PREV, ACT_MINI_PLAY, ACT_MINI_NEXT, ACT_MINI_STOP, ACT_RECENT,
   ACT_RECENT_CLEAR,ACT_RECENT_PAGE,ACT_RECENT_ROW,ACT_RECENT_LAST=ACT_RECENT_ROW+3
 } mb_action_t;
 typedef struct {
@@ -101,6 +102,7 @@ typedef struct {
   mb_tv_t tv;
   ne_view_t ne;
   mini_t mini;
+  mb_update_t update;
   pod_session_t listening;
   xm_view_t xm;
   bool ne_desktop,ne_pod_home,desk_second,shade,clock_valid,battery_valid;
@@ -127,9 +129,26 @@ static inline void mb_volume_feedback(mb_view_t *v,mb_action_t key,int64_t now)
 void mb_volume_overlay(uint16_t *pixels,const uint8_t *art,const mb_view_t *v);
 static inline bool mb_shade_allowed(const mb_view_t *v)
 {
-    return v->page!=PRISM && v->page!=AQ_PRISM && v->page!=NET_PASSWORD &&
+    return v->update.state==UP_CLOSED && v->page!=PRISM && v->page!=AQ_PRISM && v->page!=NET_PASSWORD &&
            v->page!=HOME && !v->binding[0] && v->page!=PLAYROOM &&
            !(v->page==NETEASE && (v->ne.prism || v->ne.state==NE_SCAN || v->ne.state==NE_CONFIRM));
+}
+static inline bool mb_listen_episode(const mb_view_t *v)
+{
+    mb_page_t owner=v->mini.owner?v->mini.owner:v->page;
+    return owner==PODCAST || (owner==NETEASE && ne_episodes(v->ne.source));
+}
+static inline bool mb_can_lock(const mb_view_t *v)
+{
+    mb_page_t owner=v->mini.owner?v->mini.owner:v->page;
+    return (owner==NETEASE || owner==PODCAST || owner==RADIO) &&
+           (v->ne.state==NE_PLAYING || v->ne.state==NE_PAUSED || v->ne.state==NE_BUFFER) &&
+           mb_shade_allowed(v) && (v->page<NET_SCAN || v->page>NET_JOIN);
+}
+static inline void mb_listen_idle(mb_view_t *v,bool idle)
+{
+    if(!mb_can_lock(v))v->mini.locked=false;
+    else if(idle){v->shade=false;v->mini.locked=true;}
 }
 static inline bool mb_home_gesture(const mb_view_t *v)
 {

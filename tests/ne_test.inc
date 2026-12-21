@@ -38,7 +38,7 @@ static void netease_test(void)
     doc=cJSON_Parse("{\"code\":200,\"unikey\":\"bad&key\"}");
     assert(!ne_key(doc,key));cJSON_Delete(doc);
     doc=cJSON_Parse("{\"code\":200,\"data\":{\"dailySongs\":[{},"
-        "{\"id\":5432109876,\"name\":\"雨后的小路\",\"ar\":[{\"name\":\"小月芽\"}]}]}}");
+        "{\"id\":5432109876,\"name\":\"雨后的小路\",\"al\":{\"picUrl\":\"https://p1.music.126.net/test.jpg?t=123\"},\"ar\":[{\"name\":\"小月芽\"}]}]}}");
     ne_track_t songs[NE_MAX]={0};
     cJSON *chart=cJSON_Parse("{\"code\":200,\"playlist\":{\"tracks\":[{\"id\":1,\"name\":\" \"},"
         "{\"id\":27867073,\"name\":\"연애의 조건 (LOVE OPTIONS)\"}]}}");
@@ -46,6 +46,7 @@ static void netease_test(void)
            !strcmp(songs[1].title,"연애의 조건 (LOVE OPTIONS)"));
     cJSON_Delete(chart);
     assert(ne_tracks(doc,songs)==1 && songs[0].id==5432109876ULL && !strcmp(songs[0].artist,"小月芽"));
+    assert(!strcmp(songs[0].picture,"https://p1.music.126.net/test.jpg"));
     cJSON_Delete(doc);
     doc=cJSON_Parse("{\"code\":200,\"data\":[{\"id\":5432109876,\"code\":200,\"type\":\"mp3\","
         "\"url\":\"http://m123.music.126.net/test.mp3\",\"freeTrialInfo\":null}]}");

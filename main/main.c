@@ -18,6 +18,7 @@
 #include "chat_capture.h"
 #include "speech_ui.h"
 #include "input.h"
+#include "voice_shortcuts.h"
 #include "role.h"
 #include "audio_levels.h"
 #include "game.h"
@@ -38,7 +39,8 @@ extern const uint8_t atlas_start[] asm("_binary_glyphs_bin_start");
 extern const uint8_t atlas_end[] asm("_binary_glyphs_bin_end");
 static portMUX_TYPE pub_lock=portMUX_INITIALIZER_UNLOCKED;
 static struct {
-    int64_t voice_changed;
+    int64_t voice_changed,meter_at;
+    uint8_t input_level,peak;
     uint32_t voice_revision;
     mb_speech_meter_t speech;
     mb_status_t status;
@@ -48,7 +50,8 @@ static struct {
     int64_t until,popup_until;
     uint8_t popup_card;
     bool popup_dismissed,continuous,chat_active;
-    bool caption_enabled;
+    bool caption_enabled,shortcut_seen;
+    mb_action_t shortcut;
     uint32_t caption_revision;
     mb_caption_lines_t captions;
     vl_chat_issue_t issue;
@@ -105,11 +108,28 @@ static bool ptt_gate(void *unused)
     taskEXIT_CRITICAL(&pub_lock);
     return visible;
 }
+static void capture_meter(const int16_t *samples,size_t count)
+{
+    uint8_t level=mb_chat_level(samples,count);
+    int64_t now=esp_timer_get_time();
+    taskENTER_CRITICAL(&pub_lock);
+    if(pub.ai_visible && pub.status==ST_LISTENING && vl_ai_current()){
+        if(level>pub.peak)pub.peak=level;
+        if(now>=pub.meter_at){
+            pub.input_level=pub.peak;pub.peak=0;pub.meter_at=now+100000;
+        }
+    }
+    taskEXIT_CRITICAL(&pub_lock);
+}
 static int voice_input(int16_t *samples,size_t count)
 {
     const int64_t until=esp_timer_get_time()+CHAT_DRAW_US;
     while(vl_ptt_active() && esp_timer_get_time()<until){
-        if(ptt_gate(NULL))return mb_listen_guarded(samples,count,ptt_gate,NULL);
+        if(ptt_gate(NULL)){
+            int n=mb_listen_guarded(samples,count,ptt_gate,NULL);
+            if(n>0 && (size_t)n<=count)capture_meter(samples,(size_t)n);
+            return n;
+        }
         vTaskDelay(pdMS_TO_TICKS(10));
     }
     return -1;
@@ -155,8 +175,14 @@ static void caption_clear_locked(void)
 }
 static void hosted_caption(bool user,const char *text)
 {
+    mb_action_t shortcut=user?mb_voice_shortcut(text):ACT_NONE;
     taskENTER_CRITICAL(&pub_lock);
-    const bool enabled=pub.caption_enabled && pub.ai_visible && vl_ai_current();
+    const bool current=pub.ai_visible && !pub.binding[0] && !pub.popup_until && vl_ai_current();
+    const bool enabled=pub.caption_enabled && current;
+    if(current && user && !pub.shortcut_seen && pub.status==ST_THINKING){
+        pub.shortcut_seen=true;
+        pub.shortcut=shortcut;
+    }
     taskEXIT_CRITICAL(&pub_lock);
     if(!enabled)return;
     char out[MB_CAPTION_BYTES];
@@ -201,6 +227,9 @@ static void status_inner(vl_status_t s,bool hosted)
        (!pub.ai_visible || !vl_ai_current())){
         taskEXIT_CRITICAL(&pub_lock);return;
     }
+    if(s==VL_LISTENING || s==VL_ERROR || s==VL_OFFLINE || s==VL_READY){
+        pub.shortcut_seen=false;pub.shortcut=ACT_NONE;
+    }
     if(s==VL_THINKING && pub.ai_visible && pub.continuous)pub.chat_active=true;
     if(s==VL_OFFLINE || s==VL_READY || s==VL_ERROR)pub.chat_active=false;
     if(s==VL_THINKING || s==VL_OFFLINE || s==VL_READY || s==VL_ERROR)caption_clear_locked();
@@ -210,6 +239,7 @@ static void status_inner(vl_status_t s,bool hosted)
     if(pub.ai_visible && next!=pub.status){
         bump_voice_locked(now);revision=pub.voice_revision;
     }
+    if(next!=ST_LISTENING){pub.input_level=pub.peak=0;pub.meter_at=0;}
     pub.status=next;
     if(s==VL_READY || s==VL_LISTENING)pub.online=true;
     if(s==VL_OFFLINE)pub.online=false;
@@ -247,13 +277,13 @@ static int followup(int16_t *pcm,size_t capacity,bool (*active)(void *),void *co
     if(!permitted)return 0;
     bool presented=false;
     if(!chat_allowed(&presented))return 0;
-    // Let the speaker drain before exposing the next listening prompt.
-    for(int i=0;!first && i<15;i++){
+    // hosted_drain already waited for the last speaker DMA block.
+    for(int i=0;!first && i<6;i++){
         if(!active(context) || !chat_allowed(&presented))return 0;
         vTaskDelay(pdMS_TO_TICKS(20));
     }
     // Give a child room to pause between words. VAD_MODE_0 reports softer
-    // speech more readily; the 1.2 s hold still trims the upload to 200 ms
+    // speech more readily; the adaptive hold trims the upload to 200 ms
     // of trailing silence in mb_chat_push().
     vad_handle_t vad=vad_create_with_param(VAD_MODE_0,16000,20,120,300);
     if(!vad)return -1;
@@ -280,16 +310,10 @@ static int followup(int16_t *pcm,size_t capacity,bool (*active)(void *),void *co
         filled=0;
         if(first_frame){vl_voice_stage(VL_STEP_VAD);first_frame=false;}
         bool clipped=mb_chat_clean_start(capture.elapsed,frame);
+        capture_meter(frame,CHAT_FRAME);
         bool speech=vad_process(vad,frame,16000,20)==VAD_SPEECH && !clipped;
         int samples=mb_chat_push(&capture,pcm,capacity,frame,speech);
-        if(capture.started){
-            // Stream an utterance while the child is still talking. Keep the
-            // last 1 s unpublished: those frames are the trailing silence
-            // trimmed by mb_chat_push(), so the final sent length matches the
-            // previous non-streaming path (speech + 200 ms).
-            const size_t hold=(size_t)(CHAT_PAUSE-10)*CHAT_FRAME;
-            vl_capture_progress(capture.used>hold?capture.used-hold:0);
-        }
+        if(capture.started)vl_capture_progress(mb_chat_ready(&capture));
         if(samples){
             if(samples>0 && active(context) && chat_allowed(&presented))result=samples;
             break;
@@ -348,6 +372,7 @@ static void copy_status(int64_t now)
     ui.issue=pub.issue;
     ui.popup_card=pub.popup_card;
     ui.role.emotion=pub.emotion;
+    ui.role.input_level=ui.page==HOME && pub.status==ST_LISTENING?pub.input_level:0;
     mouth_level=mb_speech_at(&pub.speech,now);
     ui.status=pub.status;ui.online=pub.online;
     ui.voice_revision=ui.page==HOME?pub.voice_revision:0;
@@ -559,6 +584,8 @@ static void changed_app(mb_page_t prior)
     if(prior==HOME){
         taskENTER_CRITICAL(&pub_lock);
         pub.ai_visible=pub.continuous=pub.chat_active=false;
+        pub.shortcut=ACT_NONE;pub.shortcut_seen=false;
+        pub.input_level=pub.peak=0;pub.meter_at=0;
         mb_speech_reset(&pub.speech);
         mb_ai_paint_cancel(&ai_paint);
         caption_clear_locked();
@@ -651,9 +678,13 @@ static bool wifi_action(mb_action_t a)
 }
 
 #include "xm_control.inc"
+#include "update.inc"
 static void go(mb_action_t a,int x,int y)
 {
     if(a==ACT_NONE)return;
+    if(ui.page==CALIBRATE && (a==ACT_UPDATE || ui.update.state!=UP_CLOSED)){
+        ota_action(a);return;
+    }
     if(a==ACT_SHADE){ui.shade=!ui.shade && mb_shade_allowed(&ui);return;}
     if(a==ACT_VOL_DN || a==ACT_VOL_UP || a==ACT_LIGHT_DN || a==ACT_LIGHT_UP){
         unsigned changed=mb_pref_action(&ui.pref,a);
@@ -662,10 +693,26 @@ static void go(mb_action_t a,int x,int y)
         if(changed&MB_PREF_SAVE)save_at=esp_timer_get_time()+1500000;
         return;
     }
-    if(ui.shade && (a<ACT_MINI_OPEN || a>ACT_MINI_STOP))return;
+    if(ui.shade && a!=ACT_LISTEN_LOCK && (a<ACT_MINI_OPEN || a>ACT_MINI_STOP))return;
     if(a==ACT_THEME && ui.page==CALIBRATE){
         ui.courtyard=!ui.courtyard;
         ui.prefs_error=!mb_theme_store(ui.courtyard,has_nvs);
+        return;
+    }
+    if(a==ACT_CHAT_INTERRUPT){
+        bool resume=mb_resume_after_tap(&ui);
+        taskENTER_CRITICAL(&pub_lock);
+        bool valid=pub.ai_visible && !pub.popup_until && !pub.binding[0] && vl_ai_current() &&
+                   (pub.status==ST_THINKING || pub.status==ST_SPEAKING);
+        if(valid){
+            pub.shortcut=ACT_NONE;pub.chat_active=false;
+            mb_speech_reset(&pub.speech);caption_clear_locked();
+        }
+        taskEXIT_CRITICAL(&pub_lock);
+        if(valid){
+            ui.chat_active=false;
+            if(resume)start_dialog();else vl_cancel();
+        }
         return;
     }
     if(a==ACT_CHAT_START){start_dialog();return;}
@@ -860,6 +907,7 @@ static bool ensure_card(void)
 }
 void app_main(void)
 {
+    ota_boot();
     vl_voice_boot();
     // Never auto-erase the user's NVS. A missing settings partition is nonfatal.
     has_nvs=nvs_flash_init()==ESP_OK;
@@ -871,8 +919,8 @@ void app_main(void)
     mb_study_load(&ui.study,has_nvs);
     mb_role_load(&ui.role,has_nvs);
     mb_bond_load(&ui.role,has_nvs);
-    if(!bsp_display_start()){ESP_LOGE(TAG,"Display initialization failed");return;}
-    if(!lock_ui(-1))return;
+    if(!bsp_display_start()){ESP_LOGE(TAG,"Display initialization failed");ota_confirm(false);return;}
+    if(!lock_ui(-1)){ota_confirm(false);return;}
     touch=bsp_display_get_input_dev();
     lv_display_t *display=lv_display_get_default();
     // Keep the large framebuffers in PSRAM. Use small, DMA-capable RGB565
@@ -896,7 +944,7 @@ void app_main(void)
             .w=MB_W,.h=MB_H,.stride=MB_W*2};
         image[i].data_size=FRAME_BYTES;
         image[i].data=heap_caps_calloc(1,FRAME_BYTES,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
-        if(!image[i].data){esp_lv_adapter_unlock();ESP_LOGE(TAG,"Need PSRAM framebuffer");return;}
+        if(!image[i].data){esp_lv_adapter_unlock();ESP_LOGE(TAG,"Need PSRAM framebuffer");ota_confirm(false);return;}
     }
     esp_lv_adapter_unlock();
     light(ui.pref.brightness);
@@ -911,7 +959,9 @@ void app_main(void)
         .show_card=hosted_popup,.status=status,.binding_code=show_code,.ensure_card=ensure_card,.emotion=reply_emotion,.issue=chat_issue,
         .followup=available?followup:NULL,.caption=hosted_caption,.hosted_write=available?hosted_output:NULL,
         .hosted_drain=available?hosted_drain:NULL,.hosted_status=hosted_status};
-    if(vl_init(&io)!=ESP_OK)status(VL_ERROR);
+    bool voice_ready=vl_init(&io)==ESP_OK;
+    if(!voice_ready)status(VL_ERROR);
+    int64_t confirm_at=esp_timer_get_time()+8000000;
     last_action=esp_timer_get_time();
     lv_point_t p={0};
     static mb_view_t before;
@@ -920,6 +970,22 @@ void app_main(void)
     for(;;) {
         int64_t now=esp_timer_get_time();
         copy_status(now);
+        if(ota_trial && now>=confirm_at)ota_confirm(has_nvs && touch && !retry_frame && voice_ready);
+        ota_tick(now);
+        if(ui.page==HOME){
+            taskENTER_CRITICAL(&pub_lock);
+            mb_action_t shortcut=pub.shortcut;
+            pub.shortcut=ACT_NONE;
+            if(shortcut && (!vl_ai_current() || !pub.ai_visible || pub.popup_until || pub.binding[0]))
+                shortcut=ACT_NONE;
+            taskEXIT_CRITICAL(&pub_lock);
+            if(shortcut==ACT_VOL_DN || shortcut==ACT_VOL_UP){
+                go(shortcut,0,0);mb_volume_feedback(&ui,shortcut,now);
+            }else if(shortcut!=ACT_NONE){
+                go(ACT_DESKTOP,0,0);
+                if(ui.page==DESKTOP && shortcut!=ACT_DESKTOP)go(shortcut,0,0);
+            }
+        }
         // The worker only starts a silent restore on entry to the AI page.
         if(ui.page==HOME && before.page==HOME && before.net.host==VL_HOST_BINDING &&
            ui.net.host_saved && !sleeping && !dimmed && mb_auto_dialog(&ui))
@@ -964,7 +1030,6 @@ void app_main(void)
         mb_history_sync(&ui,now,before.page!=ui.page || before.mini.owner!=ui.mini.owner ||
             (before.ne.state==NE_PLAYING && ui.ne.state!=NE_PLAYING));
         if(ui.page==PODCAST && ui.xm.mode==XM_SCAN){xm_tick(&ui);wake(now);}
-        if((ui.page==RADIO || ui.page==PODCAST) && (ui.ne.state==NE_PLAYING || ui.ne.state==NE_BUFFER))wake(now);
         if((ui.page==NETEASE || ui.page==RADIO || ui.page==PODCAST || ui.page==HOME) &&
            (before.page!=ui.page || before.ne.state!=ui.ne.state || before.status!=ui.status))
             ESP_LOGI(TAG,"App=%d media=%u wifi=%u host=%u voice=%u heap=%u largest=%u stack=%u",
@@ -973,11 +1038,13 @@ void app_main(void)
                 (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),
                 (unsigned)uxTaskGetStackHighWaterMark(NULL));
         if(ui.page==NETEASE && (ui.ne.state==NE_SCAN || ui.ne.state==NE_CONFIRM ||
-            ui.ne.state==NE_PLAYING || ui.ne.state==NE_BUFFER))wake(now);
+            ui.ne.prism))wake(now);
         if(ui.page==LIVE_TV && ui.tv.state==MBTV_LIVE && ui.tv.pixels){
             now=esp_timer_get_time();wake(now);
         }
         if(mb_ai_awake(&ui))wake(now);
+        mb_listen_idle(&ui,!controls.pressed && !controls.raw && now-last_action>mb_dim_after(&ui));
+        if(!sleeping)ne_picture_tick(&ui);
         if(!dimmed && now-last_action>mb_dim_after(&ui)){light(9);dimmed=true;}
         if(!sleeping && !ui.role.wake_active && now-last_action>mb_sleep_after(&ui)){
             if(mb_wifi_page(ui.page)){
@@ -1006,7 +1073,10 @@ void app_main(void)
         }
         mb_aq_tick(&aq_clock,&ui,now,dimmed || sleeping);
         if(!mb_shade_allowed(&ui))ui.shade=false;
-        if((retry_frame || memcmp(&before,&ui,sizeof(ui))) && render()) {
+        if(sleeping && ui.mini.locked){
+            /* No framebuffer work while listening with the panel off. */
+            before=ui;retry_frame=true;
+        }else if((retry_frame || memcmp(&before,&ui,sizeof(ui))) && render()) {
             retry_frame=false;
             if(before.wifi.reveal || (before.ne.state==NE_SCAN && ui.ne.state!=NE_SCAN) || (before.binding[0] && !ui.binding[0]) || (mb_wifi_page(before.page) && !mb_wifi_page(ui.page))) {
                 memset((void *)image[frame^1].data,0,FRAME_BYTES);

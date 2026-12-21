@@ -10,7 +10,7 @@ typedef enum { MASK_CALM,MASK_BLINK,MASK_HEAR,MASK_THINK,MASK_TALK,MASK_CURIOUS,
     MASK_SMILE,MASK_SURPRISE,MASK_QUIET,MASK_YAWN,
     MASK_WINK_LEFT,MASK_WINK_RIGHT,MASK_HEART,MASK_DROWSY,MASK_SLEEP,MASK_COUNT } mb_mask_pose_t;
 typedef struct {
-    uint8_t selected,motion,mask_pose,bond;
+    uint8_t selected,motion,mask_pose,bond,input_level;
     int64_t next_feed;
     bool bond_error,full,feeding,asking,greeting;
     bool wake_enabled,wake_active,wake_error;

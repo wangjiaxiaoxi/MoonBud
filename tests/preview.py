@@ -15,6 +15,20 @@ mini=Image.new("RGB",(960,960))
 for i,key in enumerate(("mini_night","mini_warm","recent_night","recent_warm")):
     mini.paste(decode((check/(key+".raw")).read_bytes(),(480,480)),(480*(i%2),480*(i//2)))
 mini.save(root/"docs/mini.png")
+lock=Image.new("RGB",(960,480))
+for i,key in enumerate(("lock_night","lock_warm")):
+    lock.paste(decode((check/(key+".raw")).read_bytes(),(480,480)),(480*i,0))
+lock.save(root/"docs/listen.png")
+voices=Image.new("RGB",(960,960))
+for i,key in enumerate(("meter_night","meter_warm","interrupt_night","interrupt_warm")):
+    voices.paste(decode((check/(key+".raw")).read_bytes(),(480,480)),(480*(i%2),480*(i//2)))
+voices.save(root/"docs/xiaoze-voice.png")
+for name,keys in [("version",("settings","version_warm")),("update",("ota_idle","ota_offer","ota_write","ota_error")),("tic-tac-toe",("games","ttt_win","ttt_warm"))]:
+    cols=3 if len(keys)==3 else 2
+    sheet=Image.new("RGB",(480*cols,480*(len(keys)//cols)))
+    for i,key in enumerate(keys):
+        sheet.paste(decode((check/(key+".raw")).read_bytes(),(480,480)),(480*(i%cols),480*(i//cols)))
+    sheet.save(root/("docs/"+name+".png"))
 out=Image.new("RGB",(1490,1490),"#050b18")
 for i,key in enumerate(["home","voice","plain","chooser","settings","settings_off","music","prism"]):
     im=decode((check/(key+".raw")).read_bytes(),(480,480))

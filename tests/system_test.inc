@@ -2,6 +2,7 @@
 #include "audio_levels.h"
 
 #include "chat_capture.h"
+#include "voice_shortcuts.h"
 #include "speech_meter.h"
 #include "speech_ui.h"
 
@@ -9,6 +10,11 @@ static void capture_paths(void)
 {
     static int16_t audio[320000],block[CHAT_FRAME];
     mb_chat_capture_t c={0};
+    assert(mb_chat_level(block,CHAT_FRAME)==0 && !mb_chat_level(NULL,0));
+    int16_t sample[]={INT16_MIN,INT16_MAX};
+    assert(mb_chat_level(sample,2)==6);
+    sample[0]=256;sample[1]=-256;
+    assert(mb_chat_level(sample,2)==3);
     block[8]=INT16_MIN;
     assert(mb_chat_clean_start(0,block) && block[8]==0);
     block[9]=900;
@@ -18,16 +24,18 @@ static void capture_paths(void)
     memset(block,0,sizeof block);
     for(int i=0;i<CHAT_WAIT;i++){
         int result=mb_chat_push(&c,audio,320000,block,i<5);
-        assert(result==(i==CHAT_WAIT-1?-1:0));
+        assert(result==(i==CHAT_WAIT-1?-1:0) && !mb_chat_ready(&c));
     }
     c=(mb_chat_capture_t){0};
     for(int i=0;i<100;i++){
         block[0]=i;
         assert(!mb_chat_push(&c,audio,320000,block,i>=94));
     }
-    assert(c.started && audio[0]==85);
+    assert(c.started && audio[0]==85 && mb_chat_ready(&c)==15*CHAT_FRAME);
+    assert(mb_chat_pause(&c)==80);
     for(int i=1;i<=CHAT_PAUSE;i++){
         int result=mb_chat_push(&c,audio,320000,block,false);
+        assert(mb_chat_ready(&c)==(size_t)(CHAT_PREROLL+(i<10?i:10))*CHAT_FRAME);
         assert(result==(i==CHAT_PAUSE?(CHAT_PREROLL+10)*CHAT_FRAME:0));
     }
     c=(mb_chat_capture_t){0};
@@ -37,9 +45,21 @@ static void capture_paths(void)
     for(int i=0;i<CHAT_PAUSE-1;i++)assert(!mb_chat_push(&c,audio,320000,block,false));
     assert(!mb_chat_push(&c,audio,320000,block,true) && !c.quiet);
     c=(mb_chat_capture_t){0};
+    size_t ready=0;
+    for(int i=0;i<230;i++){
+        bool speech=i<20 || (i>=95 && i<170);
+        int n=mb_chat_push(&c,audio,320000,block,speech);
+        assert(mb_chat_ready(&c)>=ready && mb_chat_ready(&c)<=c.used);
+        ready=mb_chat_ready(&c);
+        if(i==94)assert(ready==30*CHAT_FRAME);
+        if(i==95)assert(ready==96*CHAT_FRAME);
+        if(i<229)assert(!n);
+        else assert(n==180*CHAT_FRAME && ready==(size_t)n);
+    }
+    c=(mb_chat_capture_t){0};
     for(int i=1;i<=1000;i++)
         assert(mb_chat_push(&c,audio,320000,block,true)==(i==1000?320000:0));
-    puts("PASS continuous capture: short burst, 30 s silent timeout, existing pre-roll, 1200 ms endpoint and 20 s cap");
+    puts("PASS continuous capture: short burst, 30 s silent timeout, existing pre-roll, adaptive 1600/1200 ms endpoint, monotonic upload and 20 s cap");
 }
 
 static void chat_ui_paths(void)
@@ -73,11 +93,28 @@ static void chat_ui_paths(void)
     v.page=DESKTOP;assert(mb_apps_action(&v,ACT_APP_AI) && mb_auto_dialog(&v));
     assert(mb_dim_after(&v)==MB_AI_DIM_US && mb_sleep_after(&v)==MB_AI_SLEEP_US);
     v.pref.auto_listen=0;assert(!mb_auto_dialog(&v));v.pref.auto_listen=1;
+    assert(mb_voice_shortcut(" 小泽，声音小一点。")==ACT_VOL_DN);
+    assert(mb_voice_shortcut("小泽, 调大音量！")==ACT_VOL_UP);
+    assert(mb_voice_shortcut("小泽打开鱼缸")==ACT_APP_AQUARIUM);
+    assert(mb_voice_shortcut("小泽打开喜马拉雅")==ACT_PODCAST);
+    assert(mb_voice_shortcut("小泽，打开网易云音乐")==ACT_NETEASE);
+    assert(mb_voice_shortcut("小泽打开网易云播客")==ACT_NET_PODCASTS);
+    assert(mb_voice_shortcut("小泽返回桌面")==ACT_DESKTOP);
+    assert(!mb_voice_shortcut("声音大一点") && !mb_voice_shortcut("小泽不要打开鱼缸"));
+    assert(!mb_voice_shortcut("小泽打开鱼缸吗？") && !mb_voice_shortcut("请说小泽打开鱼缸"));
+    v.chat_active=true;assert(mb_resume_after_tap(&v));
+    v.pref.continuous=false;assert(!mb_resume_after_tap(&v));v.pref.continuous=true;
+    v.pref.auto_listen=false;assert(!mb_resume_after_tap(&v));v.pref.auto_listen=true;
+    v.chat_active=false;assert(!mb_resume_after_tap(&v));
+    puts("PASS explicit voice shortcuts, non-commands, tap interruption and mic opt-outs");
     const mb_status_t phases[]={ST_LISTENING,ST_CONNECTING,ST_THINKING,ST_SPEAKING};
     mb_input_t back={.wake=active};
     for(unsigned i=0;i<sizeof phases/sizeof *phases;i++){
         v.status=phases[i];
         assert(mb_ai_awake(&v) && mb_hit(&v,240,425)==ACT_NONE);
+        mb_action_t tap=v.status==ST_THINKING || v.status==ST_SPEAKING?ACT_CHAT_INTERRUPT:ACT_NONE;
+        assert(!mb_touch(&back,&v,true,240,213,10));
+        assert(mb_touch(&back,&v,false,240,213,20)==tap && !back.owner);
         if(v.status==ST_CONNECTING){
             v.role.mask_pose=MASK_THINK;v.role.motion=ROLE_THINK;
             redraw();snapshot("chat_connecting");

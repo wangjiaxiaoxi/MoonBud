@@ -84,9 +84,14 @@ static void mask_views(void)
     v.status=ST_LISTENING;mb_role_tick(&a,&v,25140000,0,false,false);
     assert(v.role.mask_pose==MASK_HEAR && v.role.controls && !v.role.preparing && !v.role.mouthing);
     redraw();snapshot("mask_listen");
+    v.role.input_level=5;redraw();snapshot("meter_night");
+    v.courtyard=true;redraw();snapshot("meter_warm");
+    v.courtyard=false;v.role.input_level=0;
     v.status=ST_THINKING;mb_role_tick(&a,&v,25160000,0,false,false);assert(v.role.mask_pose==MASK_THINK);
     v.status=ST_SPEAKING;mb_role_tick(&a,&v,25180000,2,false,false);
     assert(v.role.mask_pose==MASK_TALK && v.role.mouthing);
+    redraw();snapshot("interrupt_night");
+    v.courtyard=true;redraw();snapshot("interrupt_warm");v.courtyard=false;
     mb_role_tick(&a,&v,25500000,0,false,false);assert(!v.role.mouthing);
     v.pref.volume=0;mb_role_tick(&a,&v,25600000,2,false,false);assert(!v.role.mouthing);
     v.pref.volume=3;

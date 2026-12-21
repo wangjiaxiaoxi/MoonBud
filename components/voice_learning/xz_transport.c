@@ -381,7 +381,6 @@ static bool upload_live(stream_t *s,int16_t *pcm,size_t capacity)
     size_t space=ok && suggested>XZ_MAX_OPUS?(size_t)suggested:XZ_MAX_OPUS;
     int16_t *frame=s->scratch->tx.frame;
     uint8_t *packet=s->scratch->tx.packet;
-    atomic_store(&s->receive_turn,s->turn+1);
     ok=ok && frame && packet;
     bool started=false;
     size_t pos=0;
@@ -397,6 +396,8 @@ static bool upload_live(stream_t *s,int16_t *pcm,size_t capacity)
             if(available<(size_t)result)available=(size_t)result;
         }
         if(!started && available>0){
+            // Frames arriving during the local wait belong to the old turn.
+            atomic_store(&s->receive_turn,s->turn+1);
             if(!control(s,true)){ok=false;break;}
             started=true;
         }

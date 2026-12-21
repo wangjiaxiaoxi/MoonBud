@@ -23,7 +23,10 @@ static void shade_screen(painter *d,const mb_view_t *v)
 {
     if(!d->court)box(d,0,0,480,480,0,INK);
     status_parts(d,v,91,97,48);
-    label(d,MB_PANEL_TITLE,240,48,d->court?COCOA:LIGHT);
+    if(mb_can_lock(v)){
+        uint16_t ink=d->court?COCOA:MINT;
+        ep_lock_label(d,ink);
+    }else label(d,MB_PANEL_TITLE,240,48,d->court?COCOA:LIGHT);
     btn(d,393,48,110,48,MB_BACK,BLUE,LIGHT);
     setting_level(d,MB_VOL,133,v->pref.volume,0,MB_VOLUME_MAX);
     setting_level(d,MB_SCREEN_BRIGHT,233,v->pref.brightness,MB_BRIGHT_MIN,MB_BRIGHT_MAX);

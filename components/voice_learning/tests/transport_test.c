@@ -25,7 +25,7 @@ typedef enum {
     NORMAL,NO_HELLO,REJECT,SILENT,BROKEN,TEMP_DNS,TEMP_RESET,TEMP_TWICE,RATE,CERT,
     NO_DETAIL,LOST_WIFI,VERY_LATE,CANCEL_WAIT,LATE_HELLO,AFTER_CONNECT,CLOSED,START_FAIL,
     LEAVE_CONNECT,LEAVE_HELLO,LEAVE_REPLY,LEAVE_SPEAK,NO_CAPTIONS,LOST_STOP,LATE_AUDIO,SLOW_FIRST,LONG_REPLY,
-    PREVIOUS_REPLY,EARLY_STOP,SENTENCE_ONLY,RAW_AUDIO,BLANK_FIRST,BLANK_NEXT,BLANK_RECOVERY
+    PREVIOUS_REPLY,EARLY_STOP,SENTENCE_ONLY,RAW_AUDIO,BLANK_FIRST,BLANK_NEXT,BLANK_TWICE,BLANK_REASK,BLANK_RECOVERY
 } test_mode_t;
 static test_mode_t mode;
 static int64_t ticks,cancel_at,send_at,next_audio_at;
@@ -231,7 +231,7 @@ int esp_websocket_client_send_text(void *client,const char *text,int length,int 
         }else{
             assert(strstr(text,"\"state\":\"stop\"") && starts==stops+1);
             stops++;send_at=ticks;
-            if(mode==BLANK_FIRST || (mode==BLANK_NEXT && stops==2) || mode==BLANK_RECOVERY){
+            if(mode==BLANK_FIRST || ((mode==BLANK_NEXT || mode==BLANK_REASK) && stops==2) || (mode==BLANK_TWICE && stops>=2) || mode==BLANK_RECOVERY){
                 msg("{\"type\":\"stt\",\"text\":\"  \"}");
                 msg("{\"type\":\"tts\",\"state\":\"stop\"}");
                 if(mode!=BLANK_RECOVERY)return length;
@@ -344,7 +344,12 @@ static void test_caption(bool user,const char *text)
 }
 static int follow(int16_t *pcm,size_t cap,bool (*live)(void *),void *ctx,bool first)
 {
-    assert(pcm && (cap==VL_MAX_SAMPLES || cap==VL_DIALOG_SAMPLES) && live(ctx) && !first && drained==(unsigned)stops);
+    assert(pcm && (cap==VL_MAX_SAMPLES || cap==VL_DIALOG_SAMPLES) && live(ctx) && !first);
+    if((mode==BLANK_NEXT || mode==BLANK_TWICE || mode==BLANK_REASK) && stops>=2){
+        assert(drained==(unsigned)stops-1 && stops<=3);
+        return stops==2 && mode!=BLANK_NEXT?VL_MIN_SAMPLES:0;
+    }
+    assert(drained==(unsigned)stops);
     if(mode==PREVIOUS_REPLY && stops==1){
         // These arrive while listening for the next question on the SAME socket.
         incoming_audio();
@@ -494,6 +499,13 @@ int main(void)
     reset_case(BLANK_NEXT);
     assert(xz_stream(&d,pcm,VL_MIN_SAMPLES,VL_MAX_SAMPLES) && d.issue==VL_CHAT_OK &&
            !errors && starts==2 && stops==2 && drained==1 && written==960);
+    reset_case(BLANK_TWICE);
+    assert(xz_stream(&d,pcm,VL_MIN_SAMPLES,VL_MAX_SAMPLES) && d.issue==VL_CHAT_OK &&
+           !errors && starts==3 && stops==3 && drained==1 && written==960);
+    reset_case(BLANK_REASK);
+    assert(xz_stream(&d,pcm,VL_MIN_SAMPLES,VL_MAX_SAMPLES) && !errors && connections==1 &&
+           starts==3 && stops==3 && drained==2 && written==1920);
+    puts("PASS one fresh follow-up after empty STT, bounded retry and same-session recovery");
     reset_case(BLANK_RECOVERY);
     assert(xz_stream(&d,pcm,VL_MIN_SAMPLES,VL_MAX_SAMPLES) && !errors && written==1920);
     puts("PASS audio without TTS events, empty first/follow-up transcript and early empty stop recovery");

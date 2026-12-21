@@ -202,6 +202,13 @@ size_t ne_tracks(const cJSON *doc,ne_track_t *songs)
         const cJSON *artists=field(song,"ar");
         if(!artists)artists=field(song,"artists");
         songs[n].id=id;
+        const cJSON *album=field(song,"al");
+        if(!album)album=field(song,"album");
+        const char *picture=str(album,"picUrl");
+        size_t length=strcspn(picture,"?");
+        if(length>=sizeof songs[n].picture)length=0;
+        memcpy(songs[n].picture,picture,length);
+        songs[n].picture[length]=0;
         uint64_t duration=positive(field(song,"dt"));
         if(!duration)duration=positive(field(song,"duration"));
         songs[n].seconds=duration<86400000?(uint32_t)(duration/1000):0;

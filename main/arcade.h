@@ -1,6 +1,6 @@
 #pragma once
 /* Small offline games share the playroom's event loop and monotonic clock. */
-enum {AR_MENU,AR_MERGE,AR_SNAKE,AR_PAIRS,AR_JUMP};
+enum {AR_MENU,AR_MERGE,AR_SNAKE,AR_PAIRS,AR_JUMP,AR_TTT};
 typedef struct {
     int64_t due;
     uint32_t rng,score;
@@ -8,6 +8,8 @@ typedef struct {
     uint8_t old_tile[16],destination[16],slide;
     uint8_t mode,dir,next,food,len,first,second;
     bool won,over,paused,running;
+    bool duo;
+    uint8_t moves,winner,win_line,history[9];
     union {uint8_t tile[16];uint8_t body[144];};
 } mb_arcade_t;
 
@@ -87,13 +89,60 @@ static inline void ar_start(mb_arcade_t *g,int mode,int64_t now)
         }
     }
 }
+static const uint8_t ttt_lines[8][3]={
+    {0,1,2},{3,4,5},{6,7,8},{0,3,6},{1,4,7},{2,5,8},{0,4,8},{2,4,6}
+};
+static inline void ttt_place(mb_arcade_t *g,unsigned index,int64_t now)
+{
+    if(index>=9 || g->over || g->moves>=9 || g->tile[index])return;
+    unsigned player=1+g->moves%2;
+    g->tile[index]=player;
+    g->history[g->moves++]=index;
+    g->due=0;
+    for(unsigned i=0;i<8;i++){
+        const uint8_t *l=ttt_lines[i];
+        if(g->tile[l[0]]==player && g->tile[l[1]]==player && g->tile[l[2]]==player){
+            g->winner=player;g->win_line=i;g->over=true;return;
+        }
+    }
+    if(g->moves==9)g->over=true;
+    else if(!g->duo && player==1)g->due=now+480000;
+}
+static inline unsigned ttt_pick(mb_arcade_t *g)
+{
+    for(unsigned player=2;player;player--){
+        for(int i=0;i<8;i++){
+            int count=0,empty=-1;
+            for(int j=0;j<3;j++){
+                unsigned cell=ttt_lines[i][j];
+                if(!g->tile[cell])empty=cell;
+                if(g->tile[cell]==player)count++;
+            }
+            if(count==2 && empty>=0)return (unsigned)empty;
+        }
+    }
+    unsigned free_cells[9],n=0;
+    for(unsigned i=0;i<9;i++)if(!g->tile[i])free_cells[n++]=i;
+    return n?free_cells[ar_random(g,n)]:9;
+}
+static inline void ttt_action(mb_arcade_t *g,mb_action_t a,int64_t now)
+{
+    if(a==ACT_AR_RESTART || a==ACT_TTT_MODE){
+        bool duo=g->duo^(a==ACT_TTT_MODE);
+        ar_start(g,AR_TTT,now);g->duo=duo;
+    }else if(a==ACT_TTT_UNDO && g->moves){
+        g->due=0;g->over=false;g->winner=0;
+        do{g->tile[g->history[--g->moves]]=0;}while(!g->duo && (g->moves&1));
+    }else if(!g->due && a>=ACT_AR_CARD && a<ACT_AR_CARD+9)ttt_place(g,a-ACT_AR_CARD,now);
+}
 static inline void ar_action(mb_arcade_t *g,mb_action_t a,int64_t now)
 {
     if(g->mode==AR_MENU){
-        if(a>=ACT_AR_MERGE && a<=ACT_AR_JUMP)ar_start(g,AR_MERGE+a-ACT_AR_MERGE,now);
+        if(a>=ACT_AR_MERGE && a<=ACT_AR_TTT)ar_start(g,AR_MERGE+a-ACT_AR_MERGE,now);
         return;
     }
     if(a==ACT_BACK){g->mode=AR_MENU;return;}
+    if(g->mode==AR_TTT){ttt_action(g,a,now);return;}
     if(a==ACT_AR_RESTART && (g->over || g->paused)){ar_start(g,g->mode,now);return;}
     if(g->over)return;
     if(a==ACT_AR_PAUSE){
@@ -131,6 +180,7 @@ static inline void ar_tick(mb_arcade_t *g,int64_t now)
         return;
     }
     if(g->paused || g->over || !g->due || now<g->due)return;
+    if(g->mode==AR_TTT){ttt_place(g,ttt_pick(g),now);return;}
     if(g->mode==AR_PAIRS){
         g->visible&=~((1u<<g->first)|(1u<<g->second));
         g->first=g->second=16;g->due=0;return;

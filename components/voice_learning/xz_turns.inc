@@ -6,22 +6,31 @@ static bool stream_active(void *context)
     return s->dev->active() && !atomic_load(&s->fault);
 }
 
+/* One empty follow-up permits one fresh capture. A second one ends
+ * the dialog cleanly. Never retry a first question or a network failure. */
+static bool empty_followup(stream_t *s,bool answered,bool *retry)
+{
+    if(!answered || s->dev->issue!=VL_CHAT_UNCLEAR || !stream_active(s))return false;
+    s->dev->issue=VL_CHAT_OK;
+    *retry=!*retry;
+    return true;
+}
 static bool run_turns(stream_t *s,int16_t *pcm,size_t n,size_t capacity)
 {
     const vl_io_t *io=s->dev->io;
-    bool answered=false;
+    bool answered=false,retry=false;
     while(stream_active(s)){
         s->tts=s->heard=s->stop=false;s->last_play=0;
         stream_status(s,VL_THINKING);
         s->dev->issue=VL_CHAT_SEND;
         if(n<VL_MIN_SAMPLES || n>capacity || !upload(s,pcm,n))return false;
         s->dev->issue=VL_CHAT_REPLY;
-        if(!wait_for_reply(s)){
-            // Don't turn an empty follow-up after a real answer into a failed chat.
-            if(answered && s->dev->issue==VL_CHAT_UNCLEAR && stream_active(s)){
-                s->dev->issue=VL_CHAT_OK;
-                return true;
-            }
+        if(wait_for_reply(s)){
+            answered=true;retry=false;
+            if(io->hosted_drain && s->dev->active())io->hosted_drain();
+        }else if(empty_followup(s,answered,&retry)){
+            if(!retry)return true;
+        }else{
             // Surface the ended state before blocking transport teardown.
             if(s->dev->active()){
                 if(io->issue)io->issue(s->dev->issue);
@@ -29,8 +38,6 @@ static bool run_turns(stream_t *s,int16_t *pcm,size_t n,size_t capacity)
             }
             return false;
         }
-        answered=true;
-        if(io->hosted_drain && s->dev->active())io->hosted_drain();
         if(!io->followup || !stream_active(s))return true;
         if(!vl_codec_margin()){vl_voice_stage(VL_STEP_RESOURCE);return false;}
         vl_voice_stage(VL_STEP_FOLLOWUP);
@@ -49,7 +56,7 @@ static bool run_turns(stream_t *s,int16_t *pcm,size_t n,size_t capacity)
 static bool run_turns_live(stream_t *s,int16_t *pcm,size_t capacity)
 {
     const vl_io_t *io=s->dev->io;
-    bool first=true;
+    bool first=true,repeat_blank=false;
     while(stream_active(s)){
         if(!first){
             if(!io->followup)return true;
@@ -72,6 +79,12 @@ static bool run_turns_live(stream_t *s,int16_t *pcm,size_t capacity)
         live_join();
         s->dev->issue=VL_CHAT_REPLY;
         if(!wait_for_reply(s)){
+            /* Only re-open after a real answer. One new listening window,
+             * never a replay of the child's old audio. followup checks consent. */
+            if(empty_followup(s,!first,&repeat_blank)){
+                if(!repeat_blank)return true;
+                continue;
+            }
             if(s->dev->active()){
                 if(io->issue)io->issue(s->dev->issue);
                 stream_status(s,VL_ERROR);
@@ -80,6 +93,7 @@ static bool run_turns_live(stream_t *s,int16_t *pcm,size_t capacity)
         }
         if(io->hosted_drain && s->dev->active())io->hosted_drain();
         if(!io->followup || !stream_active(s))return true;
+        repeat_blank=false;
         first=false;
     }
     return false;

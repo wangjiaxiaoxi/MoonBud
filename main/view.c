@@ -588,9 +588,11 @@ static void setting_level(painter *d,unsigned id,int y,int value,int floor,int c
         if(value>0)panel(d,147,y+12,max(4,186*value/100),9,4,accent);
     }
 }
+static void update_entry(painter *d);
+static void version_corner(painter *d);
 static void settings(painter *d,const mb_view_t *v)
 {
-    label(d,MB_PREFS,240,42,d->court?COCOA:LIGHT);
+    update_entry(d);
     bool muted=!v->pref.volume;
     btn(d,397,42,111,49,muted?MB_UNMUTE:MB_MUTE,muted?HONEY:BLUE,muted?INK:LIGHT);
     for(int row=0;row<2;row++){
@@ -617,6 +619,7 @@ static void settings(painter *d,const mb_view_t *v)
     setting_level(d,MB_VOL,244,v->pref.volume,0,MB_VOLUME_MAX);
     setting_level(d,MB_SCREEN_BRIGHT,329,v->pref.brightness,MB_BRIGHT_MIN,MB_BRIGHT_MAX);
     if(v->prefs_error)label(d,MB_NOSAVE,240,458,d->court?BRICK:SUNSET);
+    else version_corner(d);
     btn(d,138,412,212,60,MB_PRISM_SETUP,BLUE,LIGHT);
     btn(d,354,412,190,60,v->courtyard?MB_THEME_NIGHT:MB_THEME_WARM,BLUE,LIGHT);
 }
@@ -647,6 +650,7 @@ static void bookmark_icon(painter *d,int x,int y)
 #include "pet_view.inc"
 #include "mb_tv_view.inc"
 static void mini_draw(painter *d,const mb_view_t *v);
+static void ep_lock_label(painter *d,uint16_t ink);
 #include "status_view.inc"
 #include "media_catalog.h"
 #if !defined(MB_COMMUNITY) && __has_include("podcast_art.inc")
@@ -658,6 +662,8 @@ static void mini_draw(painter *d,const mb_view_t *v);
 #include "system_view.inc"
 #include "wifi_touch_view.inc"
 #include "ne_view.inc"
+#include "update_view.inc"
+#include "listen_view.inc"
 #include "mini_view.inc"
 #include "media_view.inc"
 #include "jump_view.inc"
@@ -694,6 +700,8 @@ bool mb_draw(uint16_t *pixels,const uint8_t *art,size_t size,const mb_view_t *v)
                 !(mb_mask_visible(v) && !v->binding[0] && !v->chat_popup);
         }
     }
+    if(v->page==CALIBRATE && v->update.state!=UP_CLOSED){update_draw(&d,&v->update);return !d.failed;}
+    if(v->mini.locked){listen_draw(&d,v);return !d.failed;}
     if(v->page==HOME && v->chat_popup && !v->binding[0]){
         if(v->popup_card>=MB_DECK)return false;
         if(!d.court)for(int i=0;i<MB_W*MB_H;i++)pixels[i]=INK;
@@ -706,8 +714,10 @@ bool mb_draw(uint16_t *pixels,const uint8_t *art,size_t size,const mb_view_t *v)
     }
     if(mb_mask_visible(v)){
         if(!d.court)memset(pixels,0,MB_W*MB_H*2);
-        mask_facial(&d,&v->role);
+        mask_facial(&d,&v->role,v->status==ST_LISTENING && !v->role.preparing);
         pet_overlay(&d,v);
+        if(v->online && !v->caption_visible && (v->status==ST_THINKING || v->status==ST_SPEAKING))
+            lyric_row(&d,"轻点脸部打断",240,367,246,18,1,d.court?WALNUT:SOFT,NULL);
         return !d.failed;
     }
     if(v->page==AQ_PRISM){
@@ -793,7 +803,10 @@ bool mb_draw(uint16_t *pixels,const uint8_t *art,size_t size,const mb_view_t *v)
 mb_action_t mb_hit(const mb_view_t *v,int x,int y)
 {
     if (!v || (unsigned)x>=MB_W || (unsigned)y>=MB_H) return ACT_NONE;
+    if(v->page==CALIBRATE && v->update.state!=UP_CLOSED)return update_hit(v->update.state,x,y);
+    if(v->mini.locked)return listen_hit(v,x,y);
     if(v->shade && mb_shade_allowed(v)){
+        if(mb_can_lock(v) && y>=18 && y<79 && x>=174 && x<306)return ACT_LISTEN_LOCK;
         if(v->mini.owner && y>=MINI_SHADE_Y-28 && y<MINI_SHADE_Y+28)
             return mini_hit(v,x,y,MINI_SHADE_Y);
         if(y>=330 || (y<84 && x>=310))return ACT_SHADE;
@@ -811,6 +824,8 @@ mb_action_t mb_hit(const mb_view_t *v,int x,int y)
     }
     if(v->page==HOME && !v->binding[0]){
         if(mb_desk_target(x,y))return ACT_DESKTOP;
+        if(v->role.enabled && v->online && (v->status==ST_THINKING || v->status==ST_SPEAKING) &&
+           x>=80 && x<400 && y>=112 && y<338)return ACT_CHAT_INTERRUPT;
         if(mb_ai_awake(v))return ACT_NONE;
     }
     if(mb_role_visible(v)){
@@ -876,6 +891,7 @@ mb_action_t mb_hit(const mb_view_t *v,int x,int y)
         if(y>=73 && y<305) return ACT_PLAY;
     }
     if(v->page==CALIBRATE) {
+        if(y>=15 && y<69 && x>=153 && x<327)return ACT_UPDATE;
         if(y>=15 && y<69 && x>=342 && x<455)return ACT_MUTE;
         if(x>=30 && x<450 && y>=76 && y<134)return ACT_NET_SETUP;
         if(x>=30 && x<450 && y>=142 && y<200)return ACT_XZ_SETUP;

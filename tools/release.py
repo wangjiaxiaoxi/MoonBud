@@ -11,6 +11,10 @@ blank_tv=(json.dumps(tv,indent=2)+'\n').encode('utf-8')
 settings=(base/'sdkconfig').read_text(encoding='utf-8')
 assert "CONFIG_VL_BRIDGE_ENABLE=y" not in settings, "Cannot package a private build"
 members={}
+for image in ("update","tic-tac-toe","version"):
+    members["docs/"+image+".png"]=base/"docs"/(image+".png")
+members['docs/xiaoze-voice.png']=base/'docs/xiaoze-voice.png'
+members['docs/listen.png']=base/'docs/listen.png'
 members['docs/mini.png']=base/'docs/mini.png'
 members['docs/podcast-controls.png']=base/'docs/podcast-controls.png'
 members['docs/xm-library.png']=base/'docs/xm-library.png'
@@ -33,6 +37,8 @@ members['docs/podcasts.png']=base/'docs/podcasts.png'
 members['docs/listening.png']=base/'docs/listening.png'
 members['docs/text-preview.png']=base/'docs/text-preview.png'
 members['docs/shade.png']=base/'docs/shade.png'
+for path in ["bootloader/bootloader.bin","partition_table/partition-table.bin","ota_data_initial.bin"]:
+    members["build/"+path]=base/"build"/path
 for path in ['README.md','build/moonbud.bin','build/moonbud-merged.bin','build/moonbud-merged.bin.sha256',
              'docs/xiaoze-chat-sync.png','docs/voice-diagnostics.png','docs/netease.png','docs/netease-entry.png','docs/settings.png','docs/bookmarks.png','docs/study.png','docs/launcher.png','docs/pinyin.png','docs/aquarium.png','docs/aquarium-controls.png','docs/aquarium-motion.gif','docs/games.png','docs/characters.png','docs/character-states.png','docs/characters-motion.gif','docs/minimal-face.png','docs/reply-emotions.png','docs/pet.png','docs/pet-home.png','docs/minimal-controls.png','docs/minimal-face.gif','docs/live-tv.md','docs/tv-preview.png','docs/wifi-setup.png','docs/cards.png','docs/framebuffers.png','docs/FONT-OFL.txt']:
     members[path]=base/path
@@ -67,6 +73,9 @@ for sub in ('json/cJSON/LICENSE','lwip/lwip/COPYING','mbedtls/mbedtls/LICENSE','
 out=base/'dist'
 out.mkdir(exist_ok=True)
 old_expected={
+    '0.1.58':'d5f87b3df0fe4e319eb2f2eef43de809d43eb0ff2ebf7351f248f22a3b3719e6',
+    '0.1.57':'fbc4b3a719bea147c863bd6c84990a9ce2a637b1568231b39f37bf24befcb862',
+    '0.1.56':'ce225b2bdc4f7b74a3c74562d31d37823d71b733b5e21e49134c72f734d4e56b',
     '0.1.55':'66309c94fe1f7e9d22113449953608991c936e90316efa672f9c9aec4ce389a5',
     '0.1.54':'610a7600bd93d6af6866d4d1a866569b62d12f5f676e75d92b52a6b69cfa015e',
     '0.1.53':'bc62fe53d1bb2626b4329765b931bec543b57e8c5fb635b31d549d5c33e6c8e2',
@@ -126,7 +135,8 @@ def verify_previous():
         old=out/f'MoonBud-{version}-ESP32-S3-Touch-AMOLED-2.16.zip'
         assert old.is_file() and hashlib.sha256(old.read_bytes()).hexdigest()==digest,old.name
 verify_previous()
-archive=out/'MoonBud-0.1.56-ESP32-S3-Touch-AMOLED-2.16.zip'
+version=(base/"main/version.h").read_text().split('"')[1]
+archive=out/f'MoonBud-{version}-ESP32-S3-Touch-AMOLED-2.16.zip'
 sidecar=out/(archive.name+'.sha256')
 assert not archive.exists() and not sidecar.exists(), 'Never overwrite release artifacts'
 staged=base/'build'/(archive.name+'.pending')

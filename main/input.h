@@ -9,7 +9,7 @@
  * Return to IDLE is mandatory even when the pairing overlay has appeared. */
 typedef struct {
     bool (*wake)(int64_t);
-    bool pressed,ignore_touch,talk_touch,desk_drag;
+    bool lock_touch,pressed,ignore_touch,talk_touch,desk_drag;
     int x,y;
     mb_page_t touch_page,key_page;
     uint32_t wifi_generation;
@@ -41,6 +41,7 @@ static inline mb_action_t mb_touch(mb_input_t *p,const mb_view_t *ui,bool down,i
         p->x=x;p->y=y;p->touch_page=ui->page;p->desk_drag=false;
         p->wifi_generation=ui->wifi.scan.generation;
         p->ignore_touch=p->wake(now);
+        p->lock_touch=ui->mini.locked;
         p->first=mb_hit(ui,x,y);
         if(!p->ignore_touch && p->first==ACT_JUMP_HOLD)return ACT_JUMP_HOLD;
         /* Safe local navigation may wake and open together; it cannot request sign-in. */
@@ -59,6 +60,16 @@ static inline mb_action_t mb_touch(mb_input_t *p,const mb_view_t *ui,bool down,i
         p->pressed=false;
         if(p->talk_touch){p->talk_touch=false;return mb_end(p,1);}
         if(p->ignore_touch || p->touch_page!=ui->page)return ACT_NONE;
+        if(p->lock_touch!=ui->mini.locked)return ACT_NONE;
+        if(ui->update.state!=UP_CLOSED){
+            if(abs(x-p->x)>=22 || abs(y-p->y)>=22)return ACT_NONE;
+            return mb_hit(ui,x,y)==p->first?p->first:ACT_NONE;
+        }
+        if(ui->mini.locked){
+            int dx=abs(x-p->x),dy=p->y-y;
+            if(dy>=64 && dx<=dy/2)return ACT_LISTEN_UNLOCK;
+            return dx<24 && abs(dy)<24 && mb_hit(ui,x,y)==p->first?p->first:ACT_NONE;
+        }
         if(ui->shade){
             if(y-p->y<=-48)return ACT_SHADE;
             if(abs(x-p->x)>=24 || abs(y-p->y)>=24)return ACT_NONE;
@@ -139,6 +150,8 @@ static inline mb_action_t mb_aq_ok(mb_input_t *p,bool key,int64_t now)
 }
 static inline mb_action_t mb_key_back(const mb_view_t *ui)
 {
+    if(ui->update.state!=UP_CLOSED)return ACT_BACK;
+    if(ui->mini.locked)return ACT_LISTEN_UNLOCK;
     if(ui->shade)return ACT_SHADE;
     if(ui->page==DESKTOP && ui->mini.history)return ACT_BACK;
     if(ui->page==NETEASE && (ne_song_page(&ui->ne) || ne_episode_page(&ui->ne)))return ACT_BACK;

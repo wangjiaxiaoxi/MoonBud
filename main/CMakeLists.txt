@@ -3,7 +3,7 @@ idf_component_register(
     INCLUDE_DIRS "."
     EMBED_FILES "glyphs.bin"
     EMBED_TXTFILES "xm_phone.html"
-    PRIV_REQUIRES espressif__zlib mbedtls esp_http_client espressif__esp_audio_codec lvgl__lvgl espressif__esp-sr voice_learning nvs_flash esp_timer esp_driver_gpio esp_psram fatfs json lwip esp_netif espressif__esp_new_jpeg
+    PRIV_REQUIRES app_update espressif__zlib mbedtls esp_http_client espressif__esp_audio_codec lvgl__lvgl espressif__esp-sr voice_learning nvs_flash esp_timer esp_driver_gpio esp_psram fatfs json lwip esp_netif espressif__esp_new_jpeg
 )
 
 # Embed just the selected WakeNet model so an app-only upgrade works with the
@@ -17,6 +17,7 @@ set_source_files_properties("${wake_asm}" PROPERTIES OBJECT_DEPENDS
     "${weights}/wn9_data;${weights}/wn9_index;${weights}/_MODEL_INFO_")
 target_sources(${COMPONENT_LIB} PRIVATE "${wake_asm}")
 target_sources(${COMPONENT_LIB} PRIVATE "xm_library.c")
+set_source_files_properties(view.c main.c ne_player.c PROPERTIES COMPILE_OPTIONS -Os)
 if(MB_COMMUNITY)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE MB_COMMUNITY=1)
 endif()

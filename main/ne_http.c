@@ -122,6 +122,16 @@ static esp_http_client_handle_t connect_https(const char *url,ne_session_t *auth
 // Four grid thumbnails and one smaller player cover, in PSRAM.
 static atomic_flag cover_lock=ATOMIC_FLAG_INIT;
 static struct { uint32_t ticket; uint16_t *pixels; } covers[NE_TILES+1];
+bool ne_cover_small(uint32_t ticket,uint16_t *pixels,unsigned stride)
+{
+    if(!ticket || atomic_flag_test_and_set(&cover_lock))return false;
+    const uint16_t *src=covers[NE_TILES].pixels;
+    bool ok=src && covers[NE_TILES].ticket==ticket;
+    if(ok)for(unsigned y=0;y<36;y++)for(unsigned x=0;x<36;x++)
+        pixels[y*stride+x]=src[(4*y+2)*NE_EP_ART+4*x+2];
+    atomic_flag_clear(&cover_lock);
+    return ok;
+}
 bool ne_cover_draw(uint32_t ticket,unsigned slot,uint16_t *pixels,unsigned stride)
 {
     if(slot>NE_TILES || !ticket || atomic_flag_test_and_set(&cover_lock))return false;
@@ -170,6 +180,7 @@ bool ne_cover_fetch(ne_client_t *c,const char *url,uint32_t ticket,unsigned slot
     if(decoder)jpeg_dec_close(decoder);
     free(buf);
     if(ok && !atomic_flag_test_and_set(&cover_lock)){
+        if(!ne_active(c)){atomic_flag_clear(&cover_lock);free(tile);return false;}
         uint16_t *old=covers[slot].pixels;
         covers[slot].pixels=tile;covers[slot].ticket=ticket;
         atomic_flag_clear(&cover_lock);

@@ -9,6 +9,10 @@ try {
   New-Item -ItemType Directory -Force .sdk\check,.sdk\tmp | Out-Null
   $json="$sdk\esp-idf-v5.5.4\components\json\cJSON"
   . .\tests\inflate.ps1
+  & $zig cc -std=c11 -O1 -UNDEBUG -Wall -Wextra -Werror -Imain tests/ota_stream_test.c -o .sdk/check/ota_stream_test.exe
+  if ($LASTEXITCODE -ne 0) {throw 'OTA test build failed'}
+  & .\.sdk\check\ota_stream_test.exe
+  if ($LASTEXITCODE -ne 0) {throw 'OTA stream test failed'}
   & $zig cc -std=c11 -O1 -UNDEBUG -Wall -Wextra -Werror -Imain tests/xm_http_test.c -o .sdk/check/xm_http_test.exe
   if ($LASTEXITCODE -ne 0) {throw 'Ximalaya HTTP test build failed'}
   & .\.sdk\check\xm_http_test.exe

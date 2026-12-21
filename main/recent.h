@@ -10,7 +10,7 @@ typedef struct {
 typedef struct { recent_item_t row[RECENT_MAX]; } recent_log_t;
 typedef struct {
     uint8_t owner; /* zero when playback is in the foreground */
-    bool history,confirm,offline,storage_error;
+    bool locked,history,confirm,offline,storage_error;
     uint8_t page;
     const recent_log_t *list;
     unsigned revision;

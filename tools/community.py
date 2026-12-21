@@ -4,7 +4,7 @@ import hashlib, shutil, subprocess, sys, zipfile
 
 root = Path(__file__).resolve().parents[1]
 subprocess.run([sys.executable, str(root/'tools/validate.py'), '--community'], check=True)
-version = '0.1.56'
+version = (root/"main/version.h").read_text().split('"')[1]
 name = f'MoonBud-{version}-community'
 out = root/'dist'/name
 out.mkdir(parents=True, exist_ok=True)
@@ -21,6 +21,12 @@ info.write_text(f"""# MoonBud 小泽 · 月夜与暖光双主题 AI 桌宠
 [查看本版源码](https://github.com/wangjiaxiaoxi/MoonBud/tree/v{version}) · [下载与校验](https://github.com/wangjiaxiaoxi/MoonBud/releases/tag/v{version})
 
 ## 本版更新
+
+新增井字棋，支持人机、双人和悔棋。设置右下角显示版本号，顶部可检查签名更新。旧单分区设备需要先通过 USB 安装双分区版本。社区整合镜像会清空原设置，保留设置迁移请先阅读对应版本源码里的 README。在线升级需要 GitHub 最新 Release 提供同通道的签名附件。
+
+小泽支持边说边传、短句停顿保护、连续对话空转写重听一次。思考或回复时轻点脸部打断。机器人下方显示麦克风输入强度。对话中可以说「小泽，声音小一点」「小泽，打开鱼缸」等完整指令，依赖云端转写。设备端唤醒词仍是「你好小智」。
+
+从顶部下拉点「锁屏」，或播放时静置 1 分钟，进入锁屏播放器。2 分钟无操作自动熄屏，音频继续。轻触亮屏，点封面打开播放器，上滑回到原页面。播客支持前后跳 15 秒，歌曲封面按需加载，获取失败时显示唱片。
 
 播放网易云音乐、网易云播客、喜马拉雅或收音机时，从底边中央上滑回桌面继续听。点迷你播放器的标题返回播放页，也可以下拉控制播放。打开小泽 AI 或电视时会停止后台音频。
 
@@ -49,7 +55,7 @@ with notice.open('w', encoding='utf-8') as stream:
         title = 'Noto Sans CJK SC Bold' if path.name=='FONT_LICENSE' else path.parent.name
         stream.write('\n==== '+title+' ====\n'+path.read_text(encoding='utf-8')+'\n')
 files = [info, notice, checksum, image]
-for stem in ('launcher','courtyard','courtyard-controls','mini'):
+for stem in ('launcher','courtyard','courtyard-controls','mini','listen','xiaoze-voice','version','tic-tac-toe'):
     preview = out/(stem+'.png')
     shutil.copyfile(root/'docs'/preview.name, preview)
     files.append(preview)

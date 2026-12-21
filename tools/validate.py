@@ -58,20 +58,32 @@ manifest=json.loads((build/'flasher_args.json').read_text())
 assert manifest['extra_esptool_args']['chip']=='esp32s3'
 assert manifest['flash_settings']['flash_size']=='16MB'
 files={int(k,0):v for k,v in manifest['flash_files'].items()}
-assert files=={0:'bootloader/bootloader.bin',32768:'partition_table/partition-table.bin',65536:'moonbud.bin'}
+assert files=={0:'bootloader/bootloader.bin',32768:'partition_table/partition-table.bin',65536:'moonbud.bin',0x7f0000:'ota_data_initial.bin'}
 merged=build/'moonbud-merged.bin'
 data=merged.read_bytes()
 assert len(data)<16*1024*1024
 for address,path in sorted(files.items()):
     part=(build/path).read_bytes()
     assert data[address:address+len(part)]==part,path
-    if address!=32768:
+    if address==0x7f0000:
+        assert part==b'\xff'*8192
+    elif address!=32768:
         assert part[0]==233 and struct.unpack_from('<H',part,12)[0]==9, "ESP32-S3 image header"
         assert part[23]==1 and sha256(part[:-32]).digest()==part[-32:], "SHA256 image hash"
     print(f"0x{address:05x}  {len(part):>8}  {path} OK")
 app=(build/'moonbud.bin').read_bytes()
-assert len(data)==65536+len(app) and len(app)<0xf00000
-version='0.1.56-community' if community else '0.1.56'
+assert len(data)==0x7f2000 and len(app)<0x7e0000
+assert effective.get('BOOTLOADER_APP_ROLLBACK_ENABLE')=='1'
+assert data[0x9000:0x10000]==b'\xff'*0x7000
+table=(build/'partition_table/partition-table.bin').read_bytes()
+for i,entry in enumerate([(1,2,0x9000,0x6000),(1,1,0xf000,0x1000),(0,16,0x10000,0x7e0000),
+                          (1,0,0x7f0000,0x2000),(0,17,0x800000,0x7e0000)]):
+    assert struct.unpack_from('<HBBII',table,i*32)==(0x50aa,*entry)
+base_version=re.search(r'#define MB_VERSION "([0-9.]+)"',(root/'main/version.h').read_text()).group(1)
+version=base_version+('-community' if community else '')
+assert not any(key in effective for key in ('SECURE_BOOT','SECURE_FLASH_ENC_ENABLED'))
+for symbol in ('esp_ota_begin','esp_ota_set_boot_partition','esp_ota_mark_app_valid_cancel_rollback'):
+    assert symbol in elf_symbols,symbol
 assert app[48:80].split(b'\0',1)[0]==version.encode(), "ESP app version"
 if community:
     assert 'pod_covers' not in elf_symbols
@@ -148,7 +160,7 @@ bankdir=root/'components/voice_learning/assets'
 for name in ('voicebank.bin','prefix_ima.bin'):
     bank=(bankdir/name).read_bytes()
     assert all(bank[i:i+2048] not in app for i in range(0,len(bank)-2048,65536) if len(set(bank[i:i+2048]))>16), name
-print(f"Legacy audio and vector cards omitted; app free: {0xf00000-len(app)} bytes")
+print(f"Legacy audio and vector cards omitted; app free: {0x7e0000-len(app)} bytes")
 for symbol in (b'moonbud.json',b'self.learning.show_hanzi',b'xiaozhi/ota/',b'MoonBud',b'/sdcard/music'):
     assert symbol in app, symbol
 assert (root/'main/glyphs.bin').read_bytes() in app

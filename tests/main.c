@@ -92,6 +92,33 @@ static void graphics(void)
     v.pref.pictures=0;redraw();snapshot("plain");
     v.pref.pictures=1;v.card=0;v.page=CALIBRATE;
     redraw();snapshot("settings");
+    v.courtyard=true;redraw();snapshot("version_warm");v.courtyard=false;
+    assert(mb_hit(&v,240,42)==ACT_UPDATE);
+    uint8_t raw[123]={0};memcpy(raw,"MB216AB1",8);raw[11]=1;raw[13]=60;raw[17]=80;
+    mb_update_t offer={0};
+    assert(mb_up_parse(raw,sizeof raw,&offer)==UP_OFFER && !strcmp(offer.target,"0.1.60"));
+    raw[13]=59;assert(mb_up_parse(raw,sizeof raw,&offer)==UP_CURRENT);
+    raw[13]=58;assert(mb_up_parse(raw,sizeof raw,&offer)==UP_CURRENT);
+    raw[8]=1;assert(mb_up_parse(raw,sizeof raw,&offer)==UP_INVALID);
+    raw[8]=0;raw[17]=127;assert(mb_up_parse(raw,sizeof raw,&offer)==UP_INVALID);
+    assert(mb_up_parse(raw,42,&offer)==UP_INVALID);
+    assert(mb_up_url("https://release-assets.githubusercontent.com/file"));
+    assert(!mb_up_url("https://release-assets.githubusercontent.com.other.net/file"));
+    assert(!mb_up_url("http://github.com/wangjiaxiaoxi/MoonBud/releases/download/v1/file"));
+    memset(raw,0,sizeof raw);raw[0]=0xe9;raw[12]=9;
+    memcpy(raw+32,"\x32\x54\xcd\xab",4);strcpy((char*)raw+48,offer.target);memcpy(raw+80,"moonbud",8);
+    assert(mb_up_header(raw,sizeof raw,&offer));
+    raw[12]=0;assert(!mb_up_header(raw,sizeof raw,&offer));raw[12]=9;
+    raw[80]='x';assert(!mb_up_header(raw,sizeof raw,&offer));
+    v.update.state=UP_IDLE;redraw();snapshot("ota_idle");
+    assert(mb_hit(&v,240,400)==ACT_UPDATE_RUN && mb_hit(&v,395,42)==ACT_NONE);
+    v.update=offer;v.update.state=UP_OFFER;redraw();snapshot("ota_offer");
+    v.update.state=UP_WRITE;v.update.percent=62;v.courtyard=true;redraw();snapshot("ota_write");
+    assert(mb_hit(&v,240,400)==ACT_NONE && mb_hit(&v,79,42)==ACT_BACK && !mb_shade_allowed(&v));
+    v.update.state=UP_COMMIT;assert(mb_hit(&v,79,42)==ACT_NONE);
+    v.update.state=UP_INVALID;redraw();snapshot("ota_error");
+    v.update=(mb_update_t){0};v.courtyard=false;
+    puts("PASS OTA version, channel, length, redirects, application header and interaction states");
     assert(mb_hit(&v,95,413)==ACT_PRISM_SETUP && mb_hit(&v,385,413)==ACT_THEME);
     redraw();snapshot("settings_off");
     assert(mb_hit(&v,240,412)==ACT_PRISM_SETUP);
@@ -372,6 +399,34 @@ static void games(void)
     mb_arcade_t *g=&v.arcade;
     assert(mb_hit(&v,130,169)==ACT_AR_MERGE && mb_hit(&v,350,169)==ACT_AR_SNAKE);
     assert(mb_hit(&v,130,361)==ACT_AR_PAIRS && mb_hit(&v,240,261)==ACT_NONE);
+    assert(mb_hit(&v,240,421)==ACT_AR_TTT);
+    ar_action(g,ACT_AR_TTT,100);
+    assert(g->mode==AR_TTT && !g->duo && mb_hit(&v,240,265)==ACT_AR_CARD+4);
+    ar_action(g,ACT_AR_CARD+4,1);assert(g->due && mb_hit(&v,148,173)==ACT_NONE);
+    ar_tick(g,480000);assert(g->moves==1);ar_tick(g,480001);assert(g->moves==2);
+    ar_action(g,ACT_TTT_UNDO,500000);assert(!g->moves && !g->due);
+    ar_action(g,ACT_AR_CARD,3);ar_action(g,ACT_TTT_UNDO,4);ar_tick(g,600000);assert(!g->moves && !g->due);
+    ar_action(g,ACT_TTT_MODE,10);assert(g->duo);
+    for(int i=0;i<8;i++){
+        ar_action(g,ACT_AR_RESTART,i);
+        unsigned spare[6],len=0;
+        for(int j=0;j<9;j++)if(j!=ttt_lines[i][0] && j!=ttt_lines[i][1] && j!=ttt_lines[i][2])spare[len++]=j;
+        for(int j=0;j<3;j++){
+            ar_action(g,(mb_action_t)(ACT_AR_CARD+ttt_lines[i][j]),j);
+            if(j<2)ar_action(g,(mb_action_t)(ACT_AR_CARD+spare[j]),j);
+        }
+        assert(g->over && g->winner==1 && g->win_line==i && g->moves==5);
+        assert(mb_hit(&v,332,357)==ACT_NONE);
+    }
+    redraw();snapshot("ttt_win");
+    ar_action(g,ACT_TTT_UNDO,1);assert(!g->over && !g->winner && g->moves==4);
+    v.courtyard=true;redraw();snapshot("ttt_warm");v.courtyard=false;
+    ar_action(g,ACT_AR_RESTART,2);
+    const int draw_cells[]={0,1,2,4,3,5,7,6,8};
+    for(int i=0;i<9;i++)ar_action(g,(mb_action_t)(ACT_AR_CARD+draw_cells[i]),i);
+    assert(g->over && !g->winner && g->moves==9);
+    ar_action(g,ACT_BACK,3);assert(g->mode==AR_MENU);
+    puts("PASS tic-tac-toe AI delay, undo, all eight lines, draw and back");
     ar_action(g,ACT_AR_MERGE,123);
     unsigned populated=0;
     for(int i=0;i<16;i++)populated+=g->tile[i]!=0;

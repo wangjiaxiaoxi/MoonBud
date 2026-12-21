@@ -18,6 +18,41 @@ static void ar_icon(painter *d,int x,int y,unsigned id)
     default:jump_pet(d,x,y+21,6);break;
     }
 }
+static void ttt_mark(painter *d,int x,int y,int r,int player)
+{
+    uint16_t ink=player==1?(d->court?JADE:MINT):(d->court?BRICK:RGB(0xFF9C85));
+    if(player==1){
+        for(int i=-r;i<=r;i++){
+            disk(d,x+i,y+i,r/7+1,ink);disk(d,x+i,y-i,r/7+1,ink);
+        }
+    }else{
+        for(int i=-2;i<=2;i++)ep_ring(d,x,y,r+i,ink,false);
+    }
+}
+static void ttt_screen(painter *d,const mb_arcade_t *g)
+{
+    d->warm_ui=false;
+    uint16_t ink=d->court?COCOA:LIGHT,muted=d->court?WALNUT:SOFT;
+    lyric_row(d,"井字棋",240,42,176,25,1,ink,NULL);
+    btn(d,397,42,110,49,MB_BACK,BLUE,LIGHT);
+    const char *state=g->over?(g->winner==1?(g->duo?"叉叉赢了":"你赢了"):
+        g->winner==2?(g->duo?"圆圈赢了":"小泽赢了"):"平局"):
+        g->duo?(g->moves%2?"轮到圆圈":"轮到叉叉"):(g->due?"小泽思考中":"轮到你了");
+    lyric_row(d,state,240,97,204,22,1,ink,NULL);
+    panel(d,28,74,102,46,20,d->court?IVORY:BLUE);
+    lyric_row(d,g->duo?"双人":"人机",79,97,96,20,1,ink,NULL);
+    panel(d,350,74,102,46,20,d->court?IVORY:BLUE);
+    lyric_row(d,"悔棋",401,97,96,20,1,g->moves?ink:muted,NULL);
+    for(int i=0;i<9;i++){
+        int x=240+92*(i%3-1),y=265+92*(i/3-1);
+        bool wins=false;
+        if(g->winner)for(int k=0;k<3;k++)if(ttt_lines[g->win_line][k]==i)wins=true;
+        panel(d,x-42,y-42,84,84,18,wins?(d->court?RGB(0xF9DA9D):RGB(0x435378)):(d->court?IVORY:DARK));
+        if(g->tile[i])ttt_mark(d,x,y,23,g->tile[i]);
+    }
+    panel(d,144,410,192,48,24,d->court?JADE:MINT);
+    lyric_row(d,g->over?"再来一局":"重新开始",240,434,184,21,1,d->court?WHITE:INK,NULL);
+}
 static void ar_menu(painter *d)
 {
     net_header(d,MB_APP_GAME);
@@ -25,10 +60,10 @@ static void ar_menu(painter *d)
     static const unsigned tips[]={MB_AR_MERGE_TIP,MB_AR_SNAKE_TIP,MB_AR_PAIRS_TIP,MB_JUMP_HINT};
     static const uint16_t bg[]={RGB(0x302858),RGB(0x0e3942),RGB(0x402642),RGB(0x172f59)};
     for(int i=0;i<4;i++){
-        int x=130+i%2*220,y=169+i/2*192;
-        box(d,x-103,y-87,206,174,26,d->warm_ui?DARK:bg[i]);
-        label(d,titles[i],x,y+20,LIGHT);label(d,tips[i],x,y+56,SOFT);
-        y-=35;
+        int x=130+i%2*220,y=151+i/2*153;
+        box(d,x-103,y-70,206,140,24,d->warm_ui?DARK:bg[i]);
+        label(d,titles[i],x,y+13,LIGHT);label(d,tips[i],x,y+45,SOFT);
+        y-=30;
         if(!i){
             for(int j=0;j<3;j++){
                 int cx=x+(j-1)*40,cy=y+(j==1?-7:4);
@@ -48,6 +83,12 @@ static void ar_menu(painter *d)
             jump_pet(d,x,y+14,3);star(d,x+45,y-17,9,HONEY);
         }
     }
+    box(d,27,389,426,64,22,d->warm_ui?DARK:RGB(0x203B4D));
+    d->warm_ui=false;
+    ttt_mark(d,77,421,12,1);ttt_mark(d,120,421,13,2);
+    lyric_row(d,"井字棋",219,421,135,23,1,d->court?COCOA:LIGHT,NULL);
+    lyric_row(d,"人机 / 双人",367,421,146,18,1,d->court?WALNUT:SOFT,NULL);
+    d->warm_ui=d->court!=NULL;
 }
 static void ar_score(painter *d,uint32_t n)
 {
@@ -58,6 +99,7 @@ static void arcade_screen(painter *d,const mb_view_t *v)
 {
     const mb_arcade_t *g=&v->arcade;
     if(g->mode==AR_MENU){ar_menu(d);return;}
+    if(g->mode==AR_TTT){ttt_screen(d,g);return;}
     if(g->mode==AR_JUMP){jump_screen(d,&v->jump);return;}
     net_header(d,MB_AR_MERGE+g->mode-AR_MERGE);
     label(d,g->mode==AR_PAIRS?MB_AR_STEPS:MB_JUMP_SCORE,53,100,SOFT);
@@ -116,8 +158,20 @@ static mb_action_t arcade_hit(const mb_view_t *v,int x,int y)
     if(g->mode==AR_JUMP)return jump_hit(&v->jump,x,y);
     if(x>=341 && x<455 && y>=15 && y<69)return ACT_BACK;
     if(g->mode==AR_MENU){
-        if(x<27 || x>=453 || y<82 || y>=448 || (x-27)%220>=206 || (y-82)%192>=174)return ACT_NONE;
-        return (mb_action_t)(ACT_AR_MERGE+(x-27)/220+2*((y-82)/192));
+        if(x>=27 && x<453 && y>=389 && y<453)return ACT_AR_TTT;
+        if(x<27 || x>=453 || y<81 || y>=374 || (x-27)%220>=206 || (y-81)%153>=140)return ACT_NONE;
+        return (mb_action_t)(ACT_AR_MERGE+(x-27)/220+2*((y-81)/153));
+    }
+    if(g->mode==AR_TTT){
+        if(y>=74 && y<120){
+            if(x>=28 && x<130)return ACT_TTT_MODE;
+            if(g->moves && x>=350 && x<452)return ACT_TTT_UNDO;
+        }
+        if(x>=144 && x<336 && y>=410 && y<458)return ACT_AR_RESTART;
+        if(g->over || g->due || x<106 || x>=374 || y<131 || y>=399 ||
+           (x-106)%92>=84 || (y-131)%92>=84)return ACT_NONE;
+        unsigned i=(x-106)/92+3*((y-131)/92);
+        return g->tile[i]?ACT_NONE:(mb_action_t)(ACT_AR_CARD+i);
     }
     if(!g->over && x>=352 && x<452 && y>=79 && y<121)return ACT_AR_PAUSE;
     if(g->over && g->slide)return ACT_NONE;

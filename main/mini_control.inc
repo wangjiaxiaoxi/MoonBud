@@ -33,12 +33,30 @@ static void show_recent(mb_view_t *v)
 }
 bool mb_mini_action(mb_view_t *v,mb_action_t a)
 {
+    bool locked=v->mini.locked;
+    if(a==ACT_LISTEN_LOCK){mb_listen_idle(v,true);return true;}
+    if(a==ACT_LISTEN_UNLOCK){v->mini.locked=false;return true;}
+    if(locked){
+        if((a==ACT_POD_BACK || a==ACT_POD_FORWARD) && mb_listen_episode(v)){
+            if((v->mini.owner?v->mini.owner:v->page)==NETEASE)ne_control(v,a);
+            else media_control(v,a);
+            return true;
+        }
+        if(a==ACT_MINI_OPEN){
+            v->mini.locked=v->mini.history=false;
+            if(!v->mini.owner){
+                if(v->page==NETEASE && v->ne.queue)ne_control(v,ACT_NE_QUEUE);
+                if(v->page==PODCAST)v->listening.setup=false;
+                return true;
+            }
+        }else if(a!=ACT_MINI_PLAY && a!=ACT_MINI_PREV && a!=ACT_MINI_NEXT)return true;
+    }
     bool from_shade=v->shade && a>=ACT_MINI_OPEN && a<=ACT_MINI_STOP;
-    if(v->page!=DESKTOP && !from_shade)return false;
+    if(!locked && v->page!=DESKTOP && !from_shade)return false;
     mini_t *m=&v->mini;
-    mb_page_t owner=m->owner;
+    mb_page_t owner=locked && !m->owner?v->page:m->owner;
     if(a==ACT_RECENT){show_recent(v);return true;}
-    if(m->history && !from_shade){
+    if(m->history && !from_shade && !locked){
         if(a==ACT_BACK || a==ACT_DESKTOP){
             if(m->confirm)m->confirm=false;else m->history=false;
         }else if(a==ACT_RECENT_CLEAR){
@@ -78,8 +96,8 @@ bool mb_mini_action(mb_view_t *v,mb_action_t a)
         v->page=owner;m->owner=0;v->shade=false;return true;
     }
     if(a==ACT_MINI_STOP){close_player(v,owner);return true;}
-    if(a==ACT_MINI_PLAY || a==ACT_MINI_NEXT){
-        mb_action_t key=a==ACT_MINI_NEXT?ACT_SONG_NEXT:ACT_PLAY;
+    if(a==ACT_MINI_PLAY || a==ACT_MINI_PREV || a==ACT_MINI_NEXT){
+        mb_action_t key=a==ACT_MINI_NEXT?ACT_SONG_NEXT:a==ACT_MINI_PREV?ACT_SONG_BACK:ACT_PLAY;
         if(owner==NETEASE)ne_control(v,key);
         else if(owner==RADIO && key==ACT_PLAY){
             if(v->ne.state==NE_PAUSED || v->ne.state==NE_PLAYING)atomic_store(&paused,v->ne.state==NE_PLAYING);

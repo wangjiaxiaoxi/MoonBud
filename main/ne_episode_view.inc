@@ -41,6 +41,13 @@ static void ep_mode(painter *d,int x,int y,int mode,uint16_t c)
         }
     }
 }
+static void ep_skip(painter *d,int x,int y,int dir,uint16_t ink)
+{
+    ep_ring(d,x,y,17,ink,true);
+    ep_line(d,x-dir*9,y-15,x+dir*2,y-15,ink);
+    ep_arrow(d,x+dir*2,y-15,dir,ink);
+    lyric_row(d,"15",x,y+2,25,16,1,ink,NULL);
+}
 static void ep_tools(painter *d,const ne_view_t *n,uint16_t c,uint16_t accent)
 {
     int y=EP_TOOLS;
@@ -48,10 +55,7 @@ static void ep_tools(painter *d,const ne_view_t *n,uint16_t c,uint16_t accent)
     uint16_t skip=n->state==NE_PLAYING || n->state==NE_PAUSED?c:d->court?RGB(0xAD9886):RGB(0x61728A);
     for(int i=-1;i<=1;i+=2){
         int x=240+i*EP_GAP;
-        ep_ring(d,x,y,17,skip,true);
-        ep_line(d,x-i*9,y-15,x+i*2,y-15,skip);
-        ep_arrow(d,x+i*2,y-15,i,skip);
-        lyric_row(d,"15",x,y+2,25,16,1,skip,NULL);
+        ep_skip(d,x,y,i,skip);
     }
     uint16_t clock=n->timer?accent:c;
     int ty=n->timer?y-9:y;
