@@ -389,7 +389,7 @@ static void copy_status(int64_t now)
         }
     }
     if(ui.page==NET_JOIN || ui.page==NET_SETUP)ui.wifi.issue=vl_wifi_diagnostic();
-    if(ui.page==NET_SCAN || ui.page==NET_PASSWORD)ui.wifi.scan=vl_net_scan_snapshot();
+    if(ui.page==NET_SCAN || ui.page==NET_PASSWORD)vl_net_scan_sync(&ui.wifi.scan);
 }
 static void save_pref(void)
 {
@@ -662,7 +662,9 @@ static bool wifi_action(mb_action_t a)
     }else if(e==WIFI_UI_SCAN_CLEAR){
         vl_net_scan_clear();
     }else if(e==WIFI_UI_JOIN){
-        bool accepted=vl_net_join(ui.wifi.scan.generation,ui.wifi.selected,wifi_keys.password);
+        bool accepted=ui.wifi.manual?
+            vl_net_join_named(ui.wifi.scan.generation,ui.wifi.name,wifi_keys.password):
+            vl_net_join(ui.wifi.scan.generation,ui.wifi.selected,wifi_keys.password);
         mb_wifi_wipe(&wifi_keys);
         ui.wifi.length=0;
         ui.wifi.reveal=ui.wifi.valid_input=false;

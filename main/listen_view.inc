@@ -38,7 +38,7 @@ static void listen_draw(painter *d,const mb_view_t *v)
     if(d->court)glass(d,240,241,438,378,40,IVORY);
     else box(d,0,0,480,480,0,RGB(0x0C1B32));
     status_parts(d,v,100,347,33);
-    const char *source=radio?"收音机":owner==PODCAST?"喜马拉雅":ne_episodes(n->source)?"网易云播客":"网易云音乐";
+    const char *source=radio?"收音机":owner==PODCAST?"儿童音频":ne_episodes(n->source)?"播客":"在线音乐";
     lyric_row(d,source,240,33,194,20,1,ink,NULL);
     if(!listen_cover(d,v,240,146,144))ep_art(d,n);
     if(radio && n->source<MEDIA_CHANNELS)label(d,MB_RADIO_0+n->source,240,249,ink);

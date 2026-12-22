@@ -90,13 +90,21 @@ if community:
     assert data[0x9000:0x10000]==b'\xff'*0x7000, "nonempty settings"
 model_name='wn9_nihaoxiaozhi_tts'
 weights=root/'managed_components/espressif__esp-sr/model/wakenet_model'/model_name
-start=app.index(struct.pack('<I32sI',1,model_name.encode(),3))
-assert start%16==0 and b'pet_v1' in app
-for i,expected in enumerate(('wn9_data','wn9_index','_MODEL_INFO_')):
-    name,offset,size=struct.unpack_from('<32sII',app,start+40+i*40)
-    assert name.rstrip(b'\0').decode()==expected and offset%16==0
-    assert app[start+offset:start+offset+size]==(weights/expected).read_bytes()
-print("Embedded WakeNet: aligned weights, index and wake word verified against ESP-SR")
+assert b"pet_v1" in app
+if community:
+    assert model_name.encode() not in app and b'_binary_wake_bin_start' not in app
+    assert '_binary_wake_bin_start' not in elf_symbols
+    for part in ('wn9_data','wn9_index','_MODEL_INFO_'):
+        assert (weights/part).read_bytes() not in app
+    print("PASS community: no WakeNet model")
+else:
+    start=app.index(struct.pack('<I32sI',1,model_name.encode(),3))
+    assert start%16==0
+    for i,expected in enumerate(('wn9_data','wn9_index','_MODEL_INFO_')):
+        name,offset,size=struct.unpack_from('<32sII',app,start+40+i*40)
+        assert name.rstrip(b'\0').decode()==expected and offset%16==0
+        assert app[start+offset:start+offset+size]==(weights/expected).read_bytes()
+    print("Embedded WakeNet: aligned weights, index and wake word verified against ESP-SR")
 lessons=json.loads((root/'components/voice_learning/assets/lessons.json').read_text(encoding='utf-8'))
 displayed=''.join(g['glyphs'] for g in lessons['groups'])
 assert len(displayed)==len(set(displayed))==120

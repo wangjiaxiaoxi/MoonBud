@@ -122,7 +122,7 @@ static void ne_screen(painter *d,const mb_view_t *v)
         label(d,MB_NE_SESSION,240,443,SOFT);
         return;
     }
-    disk(d,240,207,55,red);disk(d,240,207,35,WHITE);disk(d,240,207,22,red);disk(d,240,207,7,WHITE);
+    disk(d,240,207,55,BLUE);disk(d,240,207,22,MINT);disk(d,240,207,7,INK);
     if(n->state==NE_ENTRY){
         label(d,MB_NE_OFF,240,308,LIGHT);
         btn(d,240,411,202,62,MB_PREFS,BLUE,LIGHT);

@@ -11,7 +11,7 @@ typedef struct {
     int8_t rssi;
     uint8_t channel,security;
 } vl_scan_radio_result_t;
-enum { VL_SCAN_RADIO_MAX=16 };
+enum { VL_SCAN_RADIO_MAX=40 };
 vl_scan_radio_status_t vl_wifi_scan_begin(void);
 vl_scan_radio_status_t vl_wifi_scan_take(vl_scan_radio_result_t *out,unsigned cap,unsigned *count);
 void vl_wifi_scan_cancel(void);

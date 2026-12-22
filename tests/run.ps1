@@ -1,3 +1,4 @@
+param([switch]$Community)
 $ErrorActionPreference='Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
@@ -25,12 +26,14 @@ try {
   if ($LASTEXITCODE -ne 0) {throw 'NetEase worker build failed'}
   & .\.sdk\check\ne_worker_test.exe
   if ($LASTEXITCODE -ne 0) {throw 'NetEase worker regression failed'}
-  & $zig cc @inflate -std=c11 -O2 -UNDEBUG -Wall -Wextra -Werror -Imain -Itests -DMB_TEST_NE_TILES -DLV_CONF_SKIP -DLV_USE_QRCODE=1 -Imanaged_components/lvgl__lvgl managed_components/lvgl__lvgl/src/libs/qrcode/qrcodegen.c main/ne_protocol.c -Icomponents/voice_learning/include "-I$json" "$json\cJSON.c" main/mb_tv.c main/mb_tv_wire.c tests/main.c main/apps.c main/system_setup.c main/wifi_touch.c main/aquarium.c main/role.c main/game.c main/story_book.c main/study.c tests/prefs_test.c main/prefs.c main/view.c main/expression.c main/pictures.c main/pcm.c -o .sdk/check/host_test.exe
+  $renderMode=if($Community){'-DMB_COMMUNITY'}else{'-DMB_TEST_NE_TILES'}
+  & $zig cc @inflate -std=c11 -O2 -UNDEBUG -Wall -Wextra -Werror -Imain -Itests $renderMode -DLV_CONF_SKIP -DLV_USE_QRCODE=1 -Imanaged_components/lvgl__lvgl managed_components/lvgl__lvgl/src/libs/qrcode/qrcodegen.c main/ne_protocol.c -Icomponents/voice_learning/include "-I$json" "$json\cJSON.c" main/mb_tv.c main/mb_tv_wire.c tests/main.c main/apps.c main/system_setup.c main/wifi_touch.c main/aquarium.c main/role.c main/game.c main/story_book.c main/study.c tests/prefs_test.c main/prefs.c main/view.c main/expression.c main/pictures.c main/pcm.c -o .sdk/check/host_test.exe
   if ($LASTEXITCODE -ne 0) {throw 'C host build failed'}
   & .\.sdk\check\host_test.exe
   if ($LASTEXITCODE -ne 0) {throw 'Host regression failed'}
   & $python -I -B -X utf8 next/pinyin_content/validate_pinyin.py --negative
   if ($LASTEXITCODE -ne 0) {throw 'Pinyin data verification failed'}
+  if($Community){ return }
   & $python tests/preview.py
   if ($LASTEXITCODE -ne 0) {throw 'Preview failed'}
   & .\tests\live_tv\run.ps1

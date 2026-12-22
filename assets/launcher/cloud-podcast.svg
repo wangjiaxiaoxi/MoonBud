@@ -1,13 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2=".22" y2="1">
-      <stop stop-color="#ff9b75"/>
-      <stop offset="1" stop-color="#e73166"/>
-    </linearGradient>
-  </defs>
-  <path fill="url(#bg)" d="M50 0C75 0 84 0 92 8S100 25 100 50S100 84 92 92S75 100 50 100S16 100 8 92S0 75 0 50S0 16 8 8S25 0 50 0Z"/>
-  <path d="M21 54V47A29 29 0 0 1 79 47V55" stroke="white" stroke-width="7" fill="none"/>
-  <rect x="15" y="44" width="17" height="32" rx="8.5" fill="white"/>
-  <rect x="68" y="44" width="17" height="32" rx="8.5" fill="white"/>
-  <path d="M40 54V65M50 43V74M60 50V69" stroke="#ffea99" stroke-width="6" stroke-linecap="round"/>
+  <defs><linearGradient id="bg" x2=".24" y2="1"><stop stop-color="#51c9d1"/><stop offset="1" stop-color="#14628e"/></linearGradient></defs>
+  <rect x="2" y="2" width="96" height="96" rx="26" fill="url(#bg)"/>
+  <g fill="none" stroke="white" stroke-width="6" stroke-linecap="round"><rect x="40" y="20" width="20" height="38" rx="10" fill="white"/><path d="M29 46a21 21 0 0 0 42 0M50 68v10M40 79h20"/></g>
 </svg>

@@ -135,7 +135,14 @@ static bool init_sta(void)
 #endif
     if(esp_wifi_init(&init)!=ESP_OK)return false;
     driver=true;
-    if(esp_wifi_set_storage(WIFI_STORAGE_RAM)==ESP_OK && esp_wifi_set_mode(WIFI_MODE_STA)==ESP_OK)return true;
+    if(esp_wifi_set_storage(WIFI_STORAGE_RAM)==ESP_OK && esp_wifi_set_mode(WIFI_MODE_STA)==ESP_OK){
+#ifdef ESP_PLATFORM
+        // Use the same regulatory domain for discovery, TF and saved profiles.
+        if(esp_wifi_set_country_code(MB_WIFI_COUNTRY,true)==ESP_OK)return true;
+#else
+        return true;
+#endif
+    }
     (void)shut();return false;
 }
 static bool start_sta(bool association)

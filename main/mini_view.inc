@@ -64,7 +64,7 @@ static void history_draw(painter *d,const mb_view_t *v)
             else panel(d,27,y-35,426,71,20,DARK);
             if(r->owner==RADIO)label(d,MB_RADIO_0+r->source,48+mb_sprites[MB_RADIO_0+r->source].w/2,y-12,ink);
             else display_name(d,48,395,y-12,r->title,DARK,NE_NAME);
-            const char *kind=r->owner==RADIO?"收音机":r->owner==PODCAST?"喜马拉雅":ne_episodes(r->source)?"网易云播客":"网易云音乐";
+            const char *kind=r->owner==RADIO?"收音机":r->owner==PODCAST?"儿童音频":ne_episodes(r->source)?"播客":"在线音乐";
             char line[64];
             if(r->seconds)snprintf(line,sizeof line,"%s   ·   %u:%02u",kind,(unsigned)(r->seconds/60),(unsigned)(r->seconds%60));
             else snprintf(line,sizeof line,"%s",kind);

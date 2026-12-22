@@ -32,7 +32,7 @@ static void app_views(void)
     assert(mb_touch(&p,&v,false,240,289,2)==ACT_LISTEN_UNLOCK);
     assert(mb_touch(&p,&v,true,240,381,3)==ACT_NONE);
     assert(mb_touch(&p,&v,false,240,381,4)==ACT_MINI_PLAY);
-    v.ne.cover=99;strcpy(v.ne.artist,"布鲁伊");strcpy(v.ne.title,"睡前故事");
+    v.ne.cover=99;strcpy(v.ne.artist,"小月芽");strcpy(v.ne.title,"睡前故事");
     redraw();snapshot("lock_night");
     v.courtyard=true;v.ne.state=NE_PAUSED;v.mini.owner=PODCAST;v.ne.source=0;v.ne.cover=0;
     strcpy(v.ne.title,"晚安，小熊");strcpy(v.ne.artist,"睡前故事");

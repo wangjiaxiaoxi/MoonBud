@@ -54,7 +54,7 @@ static void mbedtls_sha256_free(unsigned *c){(void)c;}
 int main(void)
 {
     download_t d;
-    mb_update_t u={.target="0.1.60",.bytes=sizeof image};
+    mb_update_t u={.target="0.1.62",.bytes=sizeof image};
     image[12]=9;memcpy(image+32,"\x32\x54\xcd\xab",4);
     strcpy((char*)image+48,u.target);strcpy((char*)image+80,"moonbud");
     for(test=GOOD;test<=TIMEOUT;test++){

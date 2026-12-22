@@ -7,5 +7,6 @@ typedef struct {
     uint8_t list_page,selected,bank;
     uint8_t length;
     vl_link_issue_t issue;
-    bool reveal,valid_input,denied;
+    bool reveal,valid_input,denied,manual,editing_name;
+    char name[VL_WIFI_SSID_BYTES+1];
 } mb_wifi_view_t;

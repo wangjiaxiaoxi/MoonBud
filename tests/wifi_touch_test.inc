@@ -44,7 +44,31 @@ static void wifi_touch_paths(void)
     for(unsigned i=0;i<7;i++){
         v.wifi.scan.ap[i].rssi=-48-(int)i*8;v.wifi.scan.ap[i].channel=i+1;
     }
+    v.wifi.scan.ap[1].channel=13;
     redraw();snapshot("wifi_list");
+    v.courtyard=true;redraw();snapshot("wifi_list_warm");v.courtyard=false;
+    v.wifi.scan.count=VL_SCAN_LIMIT;
+    for(unsigned page=1;page<8;page++)
+        assert(wifi_tap(&p,&keys,393,430)==WIFI_UI_NONE && v.wifi.list_page==page);
+    assert(mb_hit(&v,393,430)==ACT_NONE);
+    assert(wifi_tap(&p,&keys,90,362)==WIFI_UI_NONE && v.wifi.selected==39);
+    assert(wifi_tap(&p,&keys,397,42)==WIFI_UI_NONE);
+    v.wifi.scan.count=7;v.wifi.list_page=0;
+    assert(wifi_tap(&p,&keys,240,94)==WIFI_UI_NONE && v.wifi.editing_name);
+    assert(mb_hit(&v,393,438)==ACT_NONE && mb_hit(&v,418,142)==ACT_NONE);
+    for(unsigned i=0;i<34;i++)wifi_tap(&p,&keys,42,225);
+    assert(strlen(v.wifi.name)==32 && keys.len==0);
+    wifi_tap(&p,&keys,438,325);
+    assert(strlen(v.wifi.name)==31);
+    redraw();snapshot("wifi_named");
+    wifi_tap(&p,&keys,393,438);
+    assert(!v.wifi.editing_name && v.wifi.manual);
+    wifi_tap(&p,&keys,42,225);
+    wifi_tap(&p,&keys,397,42);
+    assert(v.wifi.editing_name && strlen(v.wifi.name)==31);
+    wifi_keys_empty(&keys);
+    wifi_tap(&p,&keys,397,42);
+    assert(v.page==NET_SCAN && !v.wifi.manual && !v.wifi.name[0]);
     assert(wifi_tap(&p,&keys,393,430)==WIFI_UI_NONE && v.wifi.list_page==1);
     assert(mb_hit(&v,91,274)==ACT_NONE);
     assert(wifi_tap(&p,&keys,86,430)==WIFI_UI_NONE && !v.wifi.list_page);
@@ -127,9 +151,18 @@ static void wifi_touch_paths(void)
     assert(v.page==CALIBRATE && v.wifi.scan.status==VL_SCAN_OFF);
     v.page=NET_SCAN;
     assert(wifi_tap(&p,&keys,379,94)==WIFI_UI_SCAN_CLEAR && v.page==NET_SETUP);
+    v.page=NET_SCAN;v.net=(vl_net_info_t){0};
+    v.wifi.scan=(vl_scan_info_t){.generation=10,.status=VL_SCAN_READY,.count=0};
+    wifi_tap(&p,&keys,240,94);
+    wifi_tap(&p,&keys,42,225);
+    wifi_tap(&p,&keys,393,438);
+    for(unsigned i=0;i<8;i++)wifi_tap(&p,&keys,42,225);
+    assert(wifi_tap(&p,&keys,393,438)==WIFI_UI_JOIN && v.wifi.manual && !strcmp(v.wifi.name,"q"));
+    mb_wifi_clear(&v.wifi,&keys);
+    wifi_keys_empty(&keys);
     bool seen[127]={0};seen[' ']=true;
     for(unsigned b=0;b<MB_WIFI_BANKS;b++)for(unsigned r=0;r<MB_WIFI_ROWS;r++)
         for(unsigned x=0;x<MB_WIFI_COLUMNS;x++)seen[mb_wifi_char(b,r,x)]=true;
     for(unsigned i=32;i<127;i++)assert(seen[i]);
-    puts("PASS touch Wi-Fi: explicit scan, 2 result pages, stale/drag rejection, all 95 ASCII keys, per-character mask, local reveal and timed hiding, erase/length, cancel/retry/keep");
+    puts("PASS touch Wi-Fi: explicit scan, 8 pages and manual SSID, stale/drag rejection, all 95 ASCII keys, per-character mask, local reveal and timed hiding, erase/length, cancel/retry/keep");
 }

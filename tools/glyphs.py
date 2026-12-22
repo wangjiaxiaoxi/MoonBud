@@ -120,7 +120,7 @@ labels = dict(
     TIP=("双按 OK 退出棱镜模式",18), BRIGHT=("亮度",21),SET=("设置",19),
     ON=("开",20), OFF=("关",20),RESET=("居中",20),
     UNSUPPORTED=("音频格式不支持",20), NOAUDIO=("声音暂不可用",20), DEMO=("内置旋律",19),
-    FLASH=("跟我读",20),BACK_TO_CARDS=("字卡",22),XIAOZHI=("小智",20),PAIR=("等待配对",19),
+    FLASH=("跟我读",20),BACK_TO_CARDS=("字卡",22),XIAOZHI=("小泽",20),PAIR=("等待配对",19),
     BOOK_TITLE=("故事书签",22),BOOK_EXPLAIN=("记住上次读到哪",26),
     BOOK_LOCAL=("只存故事位置，不存聊天或声音",18),
     BOOK_OFF=("书签：关",23),BOOK_ON=("书签：开",23),
@@ -227,15 +227,15 @@ for i,s in enumerate(("未连接","没找到 TF 配置","配置格式不对","�
 for i,s in enumerate(("未开启","暂不能开启","待连接","正在验证","语音通道已验证","连接未通过")):
     sprite(f"HOST_STATE_{i}",s,20)
 for name,s,sz in [
-    ("NET_TITLE","联网",27),("NET_WIFI","无线网络",22),("NET_HOST_NAME","官方小智",22),
+    ("NET_TITLE","联网",27),("NET_WIFI","无线网络",22),("NET_HOST_NAME","语音服务",22),
     ("NET_CONNECT","连接 TF 配置",22),("NET_DISCONNECT","断开 Wi-Fi",22),
-    ("NET_HOST_ON","开启小智",23),("NET_HOST_OFF","关闭小智",23),("NET_BIND","开始绑定",23),
-    ("NET_FORGET","忘记网络",21),("NET_PORTAL","小智控制台：xiaozhi.me",18),("NET_WORK","正在处理",18),
+    ("NET_HOST_ON","开启服务",23),("NET_HOST_OFF","关闭服务",23),("NET_BIND","开始绑定",23),
+    ("NET_FORGET","忘记网络",21),("NET_PORTAL","绑定网址：xiaozhi.me",18),("NET_WORK","正在处理",18),
     ("BIND_FETCH","正在获取绑定信息",18),("BIND_PROBE","正在验证语音通道",18),
     ("BIND_TIMEOUT","验证超时，请重试",18),("BIND_CANCEL","取消绑定",22),
     ("BIND_WAIT","请在手机上完成绑定",18),("BIND_STOP","取消验证",22),
     ("NET_PARENT","家长确认",26),("NET_CONFIRM","确认",23),("SYS_HELP","使用帮助",24),
-    ("NET_FORGET_HELP","清除已保存的网络和小智连接",21),("NET_FORGET_FILE","不会删除 TF 上的文件，也不注销账号",19),
+    ("NET_FORGET_HELP","清除已保存的网络和语音连接",21),("NET_FORGET_FILE","不会删除 TF 上的文件，也不注销账号",19),
     ("NET_REBOOT","重启后自动尝试连接",20),("NET_CONSENT_ONE","绑定后打开小泽会用设备标识恢复连接",18),
     ("NET_CONSENT_TWO","默认进入小泽就收音，识别到说话后发送",20),("NET_CONSENT_THREE","先由成人试用，不上传孩子信息",20),
     ("NET_HELP_NET","配网与绑定分开",22),("NET_HELP_TF","TF 根目录放 moonbud.json",19),
@@ -245,7 +245,7 @@ for name,s,sz in [
     ("NET_HELP_OPTIC","退出棱镜",22),("NET_HELP_EXIT","连续短按实体 OK 两次回桌面",20),
     ("NET_HELP_WAKE","屏幕熄灭时，先短按一下唤醒",19),
     ("NET_ENTRY","联网",21),("NET_CHAT_IDLE","打个招呼",23),
-    ("CHAT_POPUP","小智显示的字",25),("CHAT_CLOSE","回对话",24),
+    ("CHAT_POPUP","对话字幕",25),("CHAT_CLOSE","回对话",24),
 ]:
     sprite(name,s,sz)
 for name,label,size in [
@@ -285,15 +285,15 @@ for name,label,size in [
     ("WIFI_SYM","符号",20),("WIFI_DEL","删",21),("WIFI_SPACE","空格",20),
     ("PET_MENU","陪伴",22),("PET_TITLE","小泽的日常",25),("PET_BOND","亲密度",22),
     ("PET_FEED","喂一口",24),("PET_FULL","吃饱啦",23),("PET_TREAT","小饼干",21),
-    ("PET_WAKE","语音唤醒",22),("PET_WORD","说「你好小智」叫醒我",20),
+    ("PET_WAKE","语音唤醒",22),("PET_WORD","也可以轻触开始对话",20),
     ("PET_NOTE","仅在小泽页面本地听唤醒词",18),
     ("PET_PRIVACY","唤醒词只在本机识别",18),
     ("PET_LISTEN","本地唤醒",17),("PET_FAIL","唤醒不可用，请重试",18),
     ("PET_CUDDLE","摸摸我吧",20),("PET_HELLO","我在呀",21),
     ("PET_YUM","真好吃",20),("PET_PLAY","陪我玩吧",20),
-    ("XZ_TITLE","小智",26),("CHAT_CONT","连续对话",23),("CHAT_NEXT","请接着说",20),
+    ("XZ_TITLE","小泽",26),("CHAT_CONT","连续对话",23),("CHAT_NEXT","请接着说",20),
     ("CHAT_AUTO","进入小泽自动听",22),("CHAT_BEGIN","开始对话",22),("CHAT_CHECK","重新验证",22),
-    ("CHAT_CONNECT","连接中",20),("CHAT_NOT_READY","请在设置中连接小智",19),
+    ("CHAT_CONNECT","连接中",20),("CHAT_NOT_READY","请在设置中启用语音服务",19),
     ("CHAT_ISSUE_0","连接正常",18),("CHAT_ISSUE_1","获取配置失败，请重试",18),
     ("CHAT_ISSUE_2","语音连接失败，请检查网络",18),("CHAT_ISSUE_3","语音握手未通过，请重新验证",18),
     ("CHAT_ISSUE_4","授权失效，请重新验证",18),("CHAT_ISSUE_5","语音发送失败，请重试",18),
@@ -306,10 +306,10 @@ for name,label,size in [
     ("CAPTION_YOU","你",17),("CAPTION_XZ","小泽",17),
     ("CHAT_MANUAL","每次按住说，松开发送",18),("XZ_NEED_WIFI","请先在设置里联网",19),
     ("WIFI_OPTIONS","更多选项",18),("WIFI_PICK","选择 2.4 GHz 网络",19),
-    ("NE_OPEN","网易云",22),("NE_TITLE","网易云音乐",25),("NE_SCAN","用网易云音乐 App 扫码",22),
+    ("NE_OPEN","音乐",22),("NE_TITLE","在线音乐",25),("NE_SCAN","用音乐客户端扫码登录",22),
     ("NE_CONFIRM","已扫码，请在手机上确认",22),("NE_GET","正在获取二维码",23),
     ("NE_FETCH","正在读取每日推荐",23),("NE_OFF","请先在设置里连接 Wi-Fi",21),
-    ("NE_EXPIRED","二维码已过期",23),("NE_FAIL","暂时无法连接网易云",22),
+    ("NE_EXPIRED","二维码已过期",23),("NE_FAIL","音乐服务连接失败",22),
     ("NE_EMPTY","暂时没有推荐歌曲",22),("NE_RETRY","重新获取",22),("NE_LOGIN","扫码登录",22),
     ("NE_LEAVE","退出登录",20),("NE_DAILY","每日推荐",25),("NE_LOADING","正在缓冲",20),
     ("NE_BLOCKED","这首歌暂时无法播放",20),("NE_GO","开始播放",22),
@@ -417,12 +417,12 @@ sprite("NE_EXPERIMENT","实验功能，扫码尚未实测",18)
 sprite("NE_QR_FAIL","没有取到登录二维码",22)
 sprite("NE_TV","电视直播",19)
 for name,s,size in [
-    ("RADIO","收音机",23),("PODCAST","儿童播客",22),("RADIO_LIVE","直播中",19),
+    ("RADIO","收音机",23),("PODCAST","儿童音频",22),("RADIO_LIVE","直播中",19),
     ("RADIO_PREV","上一台",21),("RADIO_NEXT","下一台",21),("FEED_PREV","上一集",21),("FEED_NEXT","下一集",21),
     ("POD_BACK","后退 15 秒",21),("POD_FORWARD","快进 15 秒",21),
     ("FEED_LOADING","正在读取最新节目",22),("MEDIA_LIST","节目单",21),("MEDIA_BACK","回到播放",20),
     ("MEDIA_ERROR","暂时无法播放，请重试",20),("MEDIA_RETRY","重新加载",21),("RADIO_STOP","停止",22),
-    ("FEED_LIST","喜马拉雅 · 3–6 岁精选",20),("RADIO_LIST","选择电台收听",20),("MEDIA_PLAY","点节目播放",20),
+    ("FEED_LIST","儿童音频 · 3–6 岁精选",20),("RADIO_LIST","选择电台收听",20),("MEDIA_PLAY","点节目播放",20),
     ("FEED_BED","睡前",17),("FEED_SCI","科普",17),
     ("AR_MERGE","星光 2048",24),("AR_SNAKE","贪吃蛇",24),("AR_PAIRS","翻翻配对",24),
     ("AR_MERGE_TIP","滑动合并相同数字",18),("AR_SNAKE_TIP","滑动出发和转向",18),
@@ -439,14 +439,14 @@ for i,s in enumerate(("怀旧音乐","清晨音乐","两广之声","羊城交通
     sprite("RADIO_"+str(i),s,23)
 sprite("POD_PREV","上一类",20)
 sprite("POD_NEXT","下一类",20)
-for i,s in enumerate(("网易云音乐","收音机","喜马拉雅","认字","拼音乐园","赛博鱼缸","网易云播客")):
+for i,s in enumerate(("在线音乐","收音机","儿童音频","认字","拼音乐园","赛博鱼缸","播客")):
     sprite("PHONE_APP_"+str(i),s,21)
 for i,s in enumerate(("小泽 AI","音乐盒","小游戏","设置")):
     sprite("PHONE_DOCK_"+str(i),s,18)
 sprite("PHONE_HOME","小月芽",19)
 sprite("PHONE_KIDS","听一听",19)
 sprite("XZ_REMEMBERED","已记住，打开小泽后连接",18)
-sprite("NE_PODS","网易云播客",23)
+sprite("NE_PODS","播客",23)
 sprite("NE_POD_EMPTY","还没有订阅专辑",20)
 sprite("IMM_ENTRY","熏听",21)
 sprite("IMM_SETUP","熏听设置",22)
@@ -463,13 +463,13 @@ for i,s in enumerate(["睡前故事","科学启蒙","亲子绘本","恐龙世界
     sprite("GROUP_"+str(i),s,22)
 for i,s in enumerate(["温馨睡前故事","儿童睡前故事","晚安妈妈","奇妙科学小故事","科学百科故事","科普智慧故事","多纳百科绘本","获奖绘本故事","经典绘本故事","小鸡球球成长绘本","恐龙宝宝睡前故事","恐龙王国大百科","小泼猴和恐龙朋友","动物萌宝好习惯","蓝蓝的安全超能力","小瓶子情商启蒙","奇奇情商故事","儿歌大全","早教儿歌三百首","英文儿歌磨耳朵","英文字母儿歌"]):
     sprite("FEED_"+str(i),s,21)
-sprite("NE_SAVED","网易云 · 已保存",20)
-sprite("NE_TEMP","网易云 · 临时登录",19)
+sprite("NE_SAVED","音乐 · 已保存",20)
+sprite("NE_TEMP","音乐 · 临时登录",19)
 sprite("NE_ERASE_ERR","退出失败，请重试",19)
 sprite("NE_TIMER","定时关闭",19)
 sprite("NE_FISH","赛博鱼缸",19)
 sprite("NE_GUEST","免登录听歌",23)
-sprite("NE_LIMIT","仅播放网易云允许游客收听的歌曲",18)
+sprite("NE_LIMIT","游客仅可播放公开曲目",18)
 sprite("TF_AUTO","已记住 TF 配置，开机自动读卡",19)
 sprite("THEME_WARM","切换暖光庭院",20)
 sprite("THEME_NIGHT","切换月夜",20)
@@ -479,7 +479,7 @@ sprite("POWER_TITLE","电量",21)
 sprite("LINK_TITLE","网络",21)
 sprite("SHADE_CLOSE","上滑收起",19)
 sprite("BAT_NONE","未检测到电池",18)
-for i,s in enumerate(("每日推荐","我喜欢的音乐","我的歌单","搜索歌曲","热歌榜","新歌榜","飙升榜","原创榜","歌单曲目","私人 FM","我的播客","播客节目","布鲁伊","布鲁伊选集")):
+for i,s in enumerate(("每日推荐","我喜欢的音乐","我的歌单","搜索歌曲","热歌榜","新歌榜","飙升榜","原创榜","歌单曲目","个性电台","我的播客","播客节目","故事","故事选集")):
     sprite("NE_SRC_"+str(i),s,21)
 for i,s in enumerate(("顺序播放","列表循环","单曲循环","随机播放")):
     sprite("NE_MODE_"+str(i),s,19)

@@ -172,7 +172,7 @@ static void netease_test(void)
     assert(mb_hit(&v,375,108)==ACT_NE_LOGOUT && !ne_back_inside(&v.ne));
     assert(mb_hit(&v,191,104)==ACT_NE_FM && mb_hit(&v,81,104)==ACT_NE_SUBS && mb_hit(&v,296,104)==ACT_NE_BLUEY);
     v.ne=(ne_view_t){.state=NE_LISTS,.source=NE_BLUEY,.queue=true,.count=3,
-        .rows={"中文原声 · 第一至三季","英文原声 · 第一至二季","布鲁伊系列故事"}};
+        .rows={"中文原声 · 第一至三季","英文原声 · 第一至二季","系列故事"}};
     assert(ne_valid(&v.ne) && mb_hit(&v,60,157)==ACT_NE_ROW_0);
     v.ne.tiles[0]=v.ne.tiles[1]=v.ne.tiles[2]=99;
     assert(mb_hit(&v,130,95)==ACT_NE_LOGIN);
@@ -198,7 +198,7 @@ static void netease_test(void)
     assert(mb_hit(&v,65,356)==ACT_SONG_BACK && mb_hit(&v,181,356)==ACT_SONG_NEXT);
     v.courtyard=false;redraw();snapshot("ne_episode_buffer");
     v.ne.state=NE_PLAYING;v.ne.cover=99;v.ne.mode=NE_SHUFFLE;v.ne.timer=0;
-    strcpy(v.ne.title,"布鲁伊系列故事");strcpy(v.ne.artist,"布鲁伊");
+    strcpy(v.ne.title,"系列故事");strcpy(v.ne.artist,"小月芽");
     redraw();snapshot("ne_episode_art");
     assert(mb_hit(&v,226,310)==ACT_NONE && mb_hit(&v,300,325)==ACT_NONE);
     puts("PASS podcast transport controls: playing, paused, buffering and button gaps");

@@ -11,7 +11,7 @@ try {
     } else {
         New-Item -Path $out -ItemType Directory | Out-Null
     }
-    foreach ($test in 'core','xz','ptt','net','saved','session','transport','lane','http_result') {
+    foreach ($test in 'scan','core','xz','ptt','net','saved','session','transport','lane','http_result') {
         $argsList = @('cc','-std=gnu17','-Wall','-Wextra','-Werror','-O0','-I',$cjson,'-I','.\include','-I','.\tests\stubs',".\tests\$($test)_test.c")
         if ($test -in 'transport','lane') {
             $codec='..\..\managed_components\espressif__esp_audio_codec\include'

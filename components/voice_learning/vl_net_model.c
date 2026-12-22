@@ -74,9 +74,11 @@ void vl_net_poll(vl_net_model_t *m,const vl_net_ops_t *p,int64_t now)
             m->wait_until=m->next_retry=0;
             m->retries=0;
         }else if(now>=m->wait_until)drop(m,p,VL_WIFI_FAILED);
-        else if(m->retry && m->retries<2 && now>=m->next_retry && m->retry()){
+        else if(m->retry && m->retries<3 && now>=m->next_retry && m->retry()){
             m->retries++;
-            m->next_retry=now+5000000LL;
+            // Leave a late attempt for routers still starting at power-on.
+            // No extra time is granted beyond the original 25 second limit.
+            m->next_retry=now+(m->retries==1?5000000LL:8000000LL);
         }
     }else if(m->info.wifi==VL_WIFI_UP && !p->ip()){
         /* Temporarily offline: never claim the transport is usable or bind

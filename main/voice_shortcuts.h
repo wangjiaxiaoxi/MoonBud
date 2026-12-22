@@ -22,9 +22,14 @@ static inline mb_action_t mb_voice_shortcut(const char *text)
     if(!strcmp(cmd,"声音大一点") || !strcmp(cmd,"调大音量"))return ACT_VOL_UP;
     if(!strcmp(cmd,"声音小一点") || !strcmp(cmd,"调小音量"))return ACT_VOL_DN;
     if(!strcmp(cmd,"打开鱼缸") || !strcmp(cmd,"打开赛博鱼缸"))return ACT_APP_AQUARIUM;
+    if(!strcmp(cmd,"打开在线音乐") || !strcmp(cmd,"打开音乐"))return ACT_NETEASE;
+    if(!strcmp(cmd,"打开播客"))return ACT_NET_PODCASTS;
+    if(!strcmp(cmd,"打开儿童音频"))return ACT_PODCAST;
+#ifndef MB_COMMUNITY
     if(!strcmp(cmd,"打开网易云音乐"))return ACT_NETEASE;
     if(!strcmp(cmd,"打开网易云播客"))return ACT_NET_PODCASTS;
     if(!strcmp(cmd,"打开喜马拉雅"))return ACT_PODCAST;
+#endif
     if(!strcmp(cmd,"回到桌面") || !strcmp(cmd,"返回桌面"))return ACT_DESKTOP;
     return ACT_NONE;
 }

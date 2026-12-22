@@ -783,7 +783,7 @@ bool mb_draw(uint16_t *pixels,const uint8_t *art,size_t size,const mb_view_t *v)
         btn(&d,397,42,112,49,MB_BACK,BLUE,LIGHT);
     if(v->page==PINYIN_MENU) pinyin_menu(&d);
     if(v->page==PINYIN_CARD) pinyin_card(&d,v);
-    if(v->page==PET_MENU)pet_menu(&d,&v->role);
+    if(v->page==PET_MENU)pet_menu(&d,v);
     if(mb_role_visible(v))pet_overlay(&d,v);
     if(v->page==ROLE_PICKER) role_picker(&d,v);
     if(v->page==LIVE_TV)tv_screen(&d,v);
@@ -858,7 +858,9 @@ mb_action_t mb_hit(const mb_view_t *v,int x,int y)
     if(v->page==PET_MENU){
         if(x>=341 && x<453 && y>=17 && y<67)return ACT_BACK;
         if(x>=273 && x<427 && y>=208 && y<263 && !v->role.full)return ACT_PET_FEED;
+#ifndef MB_COMMUNITY
         if(x>=317 && x<427 && y>=305 && y<355)return ACT_PET_WAKE;
+#endif
         return ACT_NONE;
     }
     if (mb_study_page(v->page))return mb_study_hit(v,x,y);

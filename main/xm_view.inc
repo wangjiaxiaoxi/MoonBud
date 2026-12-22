@@ -34,7 +34,7 @@ static void xm_screen(painter *d,const mb_view_t *v)
             xm_text(d,x->items[i].name,46,334,y);
             xm_button(d,400,y,100,"移除",21);
         }
-        if(!rows)xm_text(d,"扫码添加喜马拉雅公开专辑",114,435,240);
+        if(!rows)xm_text(d,"扫码添加公开专辑",114,435,240);
         if(rows<XM_SLOTS)xm_button(d,240,425,225,"手机扫码添加",63);
         else xm_text(d,"已满，移除后可添加",145,422,426);
         return;

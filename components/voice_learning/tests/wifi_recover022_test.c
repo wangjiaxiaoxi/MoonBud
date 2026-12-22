@@ -70,9 +70,14 @@ int main(void)
     gone(WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY);tick(9000000);
     assert(connects==saved && !radio.retries);revoked(VL_NET_DISCONNECT);
     join();saved=connects;lost();tick(2000000);lost();tick(5000000);lost();
-    tick(5000000);tick(12999999);assert(connects==saved+2 && screen.wifi==VL_WIFI_STARTING);
-    tick(1);assert(screen.wifi==VL_WIFI_FAILED && !driver0 && connects==saved+2);
-    tick(30000000);assert(connects==saved+2 && !cfg.sta.password[0]);
+    tick(7999999);assert(connects==saved+2);tick(1);assert(connects==saved+3);
+    lost();tick(9999999);assert(connects==saved+3 && screen.wifi==VL_WIFI_STARTING);
+    tick(1);assert(screen.wifi==VL_WIFI_FAILED && !driver0 && connects==saved+3);
+    tick(30000000);assert(connects==saved+3 && !cfg.sta.password[0]);
+
+    join();saved=connects;lost();tick(2000000);lost();tick(5000000);lost();tick(8000000);
+    got(&station0);tick(10);assert(screen.wifi==VL_WIFI_UP && connects==saved+3 && !radio.retries);
+    revoked(VL_NET_DISCONNECT);
 
     /* System release must not kill or impersonate a shared TV lease. */
     join();assert(mb_tv_lan_begin(A,PA));saved=connects;

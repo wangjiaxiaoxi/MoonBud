@@ -7,8 +7,9 @@ static void pet_cookie(painter *d,int x,int y,int radius)
         disk(d,x+chips[i][0]*radius/10,y+chips[i][1]*radius/10,max(1,radius/8),RGB(0x83412E));
 }
 
-static void pet_menu(painter *d,const mb_role_t *r)
+static void pet_menu(painter *d,const mb_view_t *v)
 {
+    const mb_role_t *r=&v->role;
     label(d,MB_PET_TITLE,240,42,LIGHT);
     btn(d,397,42,112,49,MB_BACK,BLUE,LIGHT);
     box(d,30,83,420,95,24,DARK);
@@ -28,11 +29,18 @@ static void pet_menu(painter *d,const mb_role_t *r)
     btn(d,350,235,154,55,r->full?MB_PET_FULL:MB_PET_FEED,r->full?BLUE:HONEY,r->full?SOFT:INK);
 
     box(d,30,293,420,166,24,DARK);
+#ifdef MB_COMMUNITY
+    label(d,MB_CHAT_AUTO,190,338,LIGHT);
+    label(d,v->pref.auto_listen?MB_ON:MB_OFF,370,338,MINT);
+    label(d,MB_CHAT_CONT,190,405,LIGHT);
+    label(d,v->pref.continuous?MB_ON:MB_OFF,370,405,MINT);
+#else
     label(d,MB_PET_WAKE,110,330,LIGHT);
     btn(d,372,330,110,50,r->wake_enabled?MB_ON:MB_OFF,r->wake_enabled?MINT:BLUE,r->wake_enabled?INK:LIGHT);
     label(d,r->wake_error?MB_PET_FAIL:MB_PET_WORD,240,373,r->wake_error?SUNSET:MINT);
     label(d,MB_PET_NOTE,240,405,SOFT);
     label(d,MB_PET_PRIVACY,240,432,SOFT);
+#endif
 }
 
 static void pet_overlay(painter *d,const mb_view_t *v)

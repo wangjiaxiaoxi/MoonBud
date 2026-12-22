@@ -1,4 +1,9 @@
 #include "sound.h"
+#ifdef MB_COMMUNITY
+bool mb_wake_start(void) { return false; }
+void mb_wake_stop(void) {}
+mb_wake_result_t mb_wake_result(void) { return MB_WAKE_IDLE; }
+#else
 #include "pcm.h"
 #include "esp_wn_models.h"
 #include "model_path.h"
@@ -91,3 +96,5 @@ mb_wake_result_t mb_wake_result(void)
 {
     return atomic_load(&result);
 }
+
+#endif

@@ -26,7 +26,7 @@ bool vl_net_request(vl_net_event_t action);
 vl_net_info_t vl_net_snapshot(void);
 
 /* Only the selected, successfully connected profile may be stored locally. */
-enum { VL_SCAN_LIMIT=12, VL_WIFI_SSID_BYTES=32, VL_WIFI_PASS_BYTES=63 };
+enum { VL_SCAN_LIMIT=40, VL_WIFI_SSID_BYTES=32, VL_WIFI_PASS_BYTES=63 };
 typedef enum { VL_SCAN_OFF,VL_SCAN_WAIT,VL_SCAN_READY,VL_SCAN_BUSY,VL_SCAN_FAIL,VL_SCAN_TIMEOUT } vl_scan_status_t;
 typedef struct {
     char ssid[VL_WIFI_SSID_BYTES+1];
@@ -41,8 +41,10 @@ typedef struct {
 bool vl_net_scan_start(void);
 void vl_net_scan_clear(void);
 vl_scan_info_t vl_net_scan_snapshot(void);
+void vl_net_scan_sync(vl_scan_info_t *view);
 /* Password copied once into a private scrubbed queue, never into a public
  * snapshot. The AP must still be from this exact completed scan. */
+bool vl_net_join_named(uint32_t scan_generation,const char *ssid,const char *password);
 bool vl_net_join(uint32_t scan_generation,unsigned pick,const char *password);
 /* Leaving the wizard aborts a pending join. */
 bool vl_net_join_leave(bool keep);

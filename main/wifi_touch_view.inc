@@ -1,3 +1,4 @@
+#include <stdio.h>
 /* Display names remain local. Unsupported or malformed UTF-8 is visibly
  * substituted, but the scan retains the original bytes for association. */
 static uint32_t name_unit(const unsigned char **p,const unsigned char *end)
@@ -81,23 +82,35 @@ static void wifi_signal(painter *d,int y,int8_t rssi)
     unsigned level=rssi>=-60?4:rssi>=-72?3:rssi>=-83?2:1;
     for(unsigned i=0;i<4;i++){
         const int h=5+(int)i*4;
-        box(d,383+(int)i*12,y+10-h,8,h,2,i<level?MINT:SOFT);
+        box(d,383+(int)i*12,y+10-h,8,h,2,i<level?(d->warm_ui?RGB(0x10635B):MINT):(d->warm_ui?RGB(0xBDAE99):SOFT));
     }
 }
 static void wifi_scan_screen(painter *d,const mb_view_t *v)
 {
     const mb_wifi_view_t *w=&v->wifi;
-    net_header(d,MB_WIFI_PICK);
+    if(w->scan.status==VL_SCAN_READY && !w->denied){
+        char summary[32];
+        snprintf(summary,sizeof summary,"2.4 GHz · %u 个",w->scan.count);
+        btn(d,79,42,104,50,MB_DESK,BLUE,LIGHT);
+        display_name(d,166,334,42,summary,BLUE,sizeof summary);
+        btn(d,397,42,112,49,MB_BACK,BLUE,LIGHT);
+    }else net_header(d,MB_WIFI_PICK);
     bool tf=mb_system_can_connect(v);
-    btn(d,161,94,260,41,MB_WIFI_TF,tf?BLUE:DARK,tf?LIGHT:SOFT);
-    btn(d,379,94,136,41,MB_WIFI_OPTIONS,BLUE,LIGHT);
+    btn(d,101,94,141,44,MB_WIFI_TF,tf?BLUE:DARK,tf?LIGHT:SOFT);
+    bool manual=mb_wifi_hit(v,240,94)==ACT_WIFI_MANUAL;
+    box(d,179,72,130,44,14,manual?BLUE:DARK);
+    display_name(d,204,303,94,"手动添加",BLUE,12);
+    btn(d,382,94,133,44,MB_WIFI_OPTIONS,BLUE,LIGHT);
     if(w->scan.status==VL_SCAN_READY && w->scan.count && !w->denied){
         for(unsigned j=0;j<MB_WIFI_PAGE_SIZE;j++){
             unsigned i=w->list_page*MB_WIFI_PAGE_SIZE+j;
             if(i>=w->scan.count)break;
             int yy=120+54*(int)j;
             box(d,31,yy+2,418,48,15,DARK);
-            wifi_ssid(d,49,367,yy+26,w->scan.ap[i].ssid,DARK);
+            wifi_ssid(d,46,296,yy+26,w->scan.ap[i].ssid,DARK);
+            char channel[10];
+            snprintf(channel,sizeof channel,"CH%u",w->scan.ap[i].channel);
+            display_name(d,308,375,yy+26,channel,DARK,sizeof channel);
             wifi_signal(d,yy+26,w->scan.ap[i].rssi);
         }
     }else{
@@ -113,7 +126,13 @@ static void wifi_scan_screen(painter *d,const mb_view_t *v)
     bool refresh=mb_wifi_hit(v,240,430)==ACT_WIFI_REFRESH;
     bool next=mb_wifi_hit(v,393,430)==ACT_WIFI_AP_NEXT;
     btn(d,86,433,118,50,MB_WIFI_PREV,prev?BLUE:DARK,prev?LIGHT:SOFT);
-    btn(d,240,433,170,50,MB_WIFI_REFRESH,refresh?MINT:DARK,refresh?INK:SOFT);
+    if(refresh && w->scan.count>MB_WIFI_PAGE_SIZE){
+        char page[16];
+        snprintf(page,sizeof page,"%u/%u",w->list_page+1,(w->scan.count+MB_WIFI_PAGE_SIZE-1)/MB_WIFI_PAGE_SIZE);
+        box(d,155,408,170,50,15,BLUE);
+        label(d,MB_WIFI_REFRESH,206,433,MINT);
+        display_name(d,262,321,433,page,BLUE,sizeof page);
+    }else btn(d,240,433,170,50,MB_WIFI_REFRESH,refresh?MINT:DARK,refresh?INK:SOFT);
     btn(d,393,433,118,50,MB_WIFI_NEXT,next?BLUE:DARK,next?LIGHT:SOFT);
 }
 static void wifi_eye(painter *d,bool reveal,bool enabled)
@@ -153,17 +172,31 @@ void mb_wifi_draw_secret(uint16_t *pixels,const uint8_t *art,size_t size,const m
 static void wifi_password_screen(painter *d,const mb_view_t *v)
 {
     const mb_wifi_view_t *w=&v->wifi;
-    net_header(d,MB_WIFI_PASS_TITLE);
-    box(d,31,78,418,38,13,DARK);
-    if(w->selected<w->scan.count)wifi_ssid(d,42,435,97,w->scan.ap[w->selected].ssid,DARK);
-    box(d,31,120,418,44,14,BLUE);
-    if(w->length){
-        int rows=(w->length+20)/21;
-        for(int i=0;i<w->length;i++)
-            disk(d,50+(i%21)*16,142+(i/21)*12-(rows-1)*6,rows==1?4:3,LIGHT);
-    }else label(d,MB_WIFI_ENTER_PASS,211,142,SOFT);
-    wifi_eye(d,false,w->length>0);
-    label(d,w->valid_input?MB_WIFI_NOT_SAVED:MB_WIFI_PASS_HINT,240,183,SOFT);
+    if(w->editing_name){
+        net_header(d,MB_NET_WIFI);
+        display_name(d,35,448,93,"输入网络名称",DARK,24);
+        box(d,31,112,418,53,14,BLUE);
+        for(unsigned i=0;w->name[i] && i<VL_WIFI_SSID_BYTES;i++){
+            unsigned c=(unsigned char)w->name[i];
+            int x=52+(i%16)*24,y=127+(i/16)*22;
+            if(c==32)row(d,x-4,y+7,9,SOFT);
+            else if(c>=33 && c<=126)label(d,MB_WIFI_ASCII_33+c-33,x,y,LIGHT);
+        }
+        display_name(d,104,448,184,"英文、数字或符号，最多 32 位",DARK,48);
+    }else{
+        net_header(d,MB_WIFI_PASS_TITLE);
+        box(d,31,78,418,38,13,DARK);
+        if(w->manual)wifi_ssid(d,42,435,97,w->name,DARK);
+        else if(w->selected<w->scan.count)wifi_ssid(d,42,435,97,w->scan.ap[w->selected].ssid,DARK);
+        box(d,31,120,418,44,14,BLUE);
+        if(w->length){
+            int rows=(w->length+20)/21;
+            for(int i=0;i<w->length;i++)
+                disk(d,50+(i%21)*16,142+(i/21)*12-(rows-1)*6,rows==1?4:3,LIGHT);
+        }else label(d,MB_WIFI_ENTER_PASS,211,142,SOFT);
+        wifi_eye(d,false,w->length>0);
+        label(d,w->valid_input?MB_WIFI_NOT_SAVED:MB_WIFI_PASS_HINT,240,183,SOFT);
+    }
     for(unsigned r=0;r<MB_WIFI_ROWS;r++)for(unsigned col=0;col<MB_WIFI_COLUMNS;col++){
         int x=42+(int)col*44,y=225+(int)r*50;
         if(r==2 && col==9){btn(d,x,y,41,45,MB_WIFI_DEL,HONEY,INK);continue;}
@@ -178,6 +211,11 @@ static void wifi_password_screen(painter *d,const mb_view_t *v)
             w->bank==i?INK:LIGHT);
     btn(d,88,438,122,52,MB_WIFI_CANCEL,BLUE,LIGHT);
     btn(d,240,438,154,52,MB_WIFI_SPACE,BLUE,LIGHT);
+    if(w->editing_name){
+        box(d,333,412,120,52,15,mb_wifi_hit(v,393,438)==ACT_WIFI_NAME_OK?BLUE:DARK);
+        display_name(d,363,449,438,"下一步",BLUE,9);
+        return;
+    }
     bool valid=mb_wifi_hit(v,393,438)==ACT_WIFI_JOIN;
     btn(d,393,438,120,52,MB_WIFI_CONNECT,valid?MINT:DARK,valid?INK:SOFT);
 }
@@ -186,7 +224,8 @@ static void wifi_join_screen(painter *d,const mb_view_t *v)
     const mb_wifi_view_t *w=&v->wifi;
     net_header(d,MB_WIFI_JOIN_TITLE);
     box(d,31,91,418,49,14,DARK);
-    if(w->selected<w->scan.count)wifi_ssid(d,50,426,114,w->scan.ap[w->selected].ssid,DARK);
+    if(w->manual)wifi_ssid(d,50,426,114,w->name,DARK);
+    else if(w->selected<w->scan.count)wifi_ssid(d,50,426,114,w->scan.ap[w->selected].ssid,DARK);
     bool waiting=!w->denied && (v->net.pending || v->net.wifi==VL_WIFI_STARTING);
     bool ok=!w->denied && !waiting && v->net.wifi==VL_WIFI_UP;
     box(d,34,161,412,161,25,DARK);

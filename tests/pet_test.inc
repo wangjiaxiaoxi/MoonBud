@@ -7,7 +7,11 @@ static void pet_views(void)
     assert(mb_hit(&v,397,42)==ACT_PET_MENU && !mb_pet_wake_allowed(&v,false));
     v.page=PET_MENU;v.role.bond=65;
     assert(mb_hit(&v,397,42)==ACT_BACK && mb_hit(&v,350,235)==ACT_PET_FEED);
+#ifdef MB_COMMUNITY
+    assert(mb_hit(&v,372,330)==ACT_NONE);
+#else
     assert(mb_hit(&v,372,330)==ACT_PET_WAKE);
+#endif
     redraw();snapshot("pet_menu");
     assert(mb_pet_feed(&a,&v,2000000) && v.page==HOME && v.role.bond==70);
     mb_role_tick(&a,&v,2300000,0,false,false);
@@ -38,6 +42,10 @@ static void pet_views(void)
     mb_mask_touch(&a,&v,240,110,77100000);
     assert(v.role.bond==68);
     v.role.wake_enabled=true;
+#ifdef MB_COMMUNITY
+    assert(!mb_pet_wake_allowed(&v,false));
+    puts("PASS community: wake detector unavailable");
+#else
     assert(mb_pet_wake_allowed(&v,false) && !mb_pet_wake_allowed(&v,true));
     v.role.preparing=true;assert(!mb_pet_wake_allowed(&v,false));v.role.preparing=false;
     v.chat_popup=true;assert(!mb_pet_wake_allowed(&v,false));v.chat_popup=false;
@@ -60,13 +68,21 @@ static void pet_views(void)
     mb_role_tick(&a,&v,143000000,0,false,false);
     assert(!v.role.greeting && mb_pet_wake_allowed(&v,false));
     v.role.wake_active=true;redraw();snapshot("pet_indicator");
+#endif
     v.role.selected=0;
     mb_role_enter(&a,&v,150000000);a.idle_seed=0;
     mb_role_tick(&a,&v,167000000,0,false,false);
     assert(v.role.asking && mb_hit(&v,397,42)==ACT_PET_MENU);
     mb_role_request(&a,&v,ACT_ROLE_HELLO,167100000);
     assert(v.role.bond==71);
+#ifdef MB_COMMUNITY
+    bool asking_before=v.role.asking;
+    mb_pet_greet(&a,&v,167200000);
+    assert(v.role.bond==71 && v.role.asking==asking_before && !v.role.greeting);
+    puts("PASS community: no wake greeting or bonding change");
+#else
     mb_pet_greet(&a,&v,167200000);
     assert(v.role.bond==71 && !v.role.asking);
     puts("PASS pet invitations, gesture timing, bonding, cooldown, wake eligibility and local-only greeting");
+#endif
 }

@@ -96,9 +96,14 @@ static void chat_ui_paths(void)
     assert(mb_voice_shortcut(" 小泽，声音小一点。")==ACT_VOL_DN);
     assert(mb_voice_shortcut("小泽, 调大音量！")==ACT_VOL_UP);
     assert(mb_voice_shortcut("小泽打开鱼缸")==ACT_APP_AQUARIUM);
+    assert(mb_voice_shortcut("小泽打开儿童音频")==ACT_PODCAST);
+    assert(mb_voice_shortcut("小泽，打开在线音乐")==ACT_NETEASE);
+    assert(mb_voice_shortcut("小泽打开播客")==ACT_NET_PODCASTS);
+#ifndef MB_COMMUNITY
     assert(mb_voice_shortcut("小泽打开喜马拉雅")==ACT_PODCAST);
     assert(mb_voice_shortcut("小泽，打开网易云音乐")==ACT_NETEASE);
     assert(mb_voice_shortcut("小泽打开网易云播客")==ACT_NET_PODCASTS);
+#endif
     assert(mb_voice_shortcut("小泽返回桌面")==ACT_DESKTOP);
     assert(!mb_voice_shortcut("声音大一点") && !mb_voice_shortcut("小泽不要打开鱼缸"));
     assert(!mb_voice_shortcut("小泽打开鱼缸吗？") && !mb_voice_shortcut("请说小泽打开鱼缸"));

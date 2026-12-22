@@ -226,19 +226,31 @@ vl_scan_info_t vl_net_scan_snapshot(void)
     taskEXIT_CRITICAL(&mux);
     return out;
 }
-bool vl_net_join(uint32_t generation,unsigned pick,const char *password)
+// Results are immutable once published for a generation. Avoid copying
+// the entire list onto the main task stack on every frame.
+void vl_net_scan_sync(vl_scan_info_t *view)
+{
+    taskENTER_CRITICAL(&mux);
+    if(view->generation!=state.scan.generation || view->status!=state.scan.status)
+        *view=state.scan;
+    taskEXIT_CRITICAL(&mux);
+}
+static bool queue_join(uint32_t generation,unsigned pick,const char *name,const char *password)
 {
     if(!generation || !vl_password_valid(password))return false;
     taskENTER_CRITICAL(&mux);
     TaskHandle_t t=state.worker;
     vl_net_info_t info=state.net_status;
     info.pending=state.net_busy || state.net_event!=VL_NET_NONE;
-    bool ok=t && state.scope==VL_SCOPE_SYSTEM && !state.touch_owned &&
-        state.scan.status==VL_SCAN_READY && state.scan.generation==generation &&
-        pick<state.scan.count && pick<VL_SCAN_LIMIT && vl_net_allowed(info,VL_NET_JOIN);
+    bool valid=name?(state.scan.status==VL_SCAN_READY || state.scan.status==VL_SCAN_FAIL ||
+                     state.scan.status==VL_SCAN_TIMEOUT || state.scan.status==VL_SCAN_BUSY):
+                    (state.scan.status==VL_SCAN_READY && pick<state.scan.count && pick<VL_SCAN_LIMIT);
+    bool ok=t && state.scope==VL_SCOPE_SYSTEM && !state.touch_owned && valid &&
+        state.scan.generation==generation && vl_net_allowed(info,VL_NET_JOIN);
     if(ok){
         vl_secret_clear(&state.join,sizeof(state.join));
-        memcpy(state.join.ssid,state.scan.ap[pick].ssid,sizeof(state.join.ssid));
+        if(name)memcpy(state.join.ssid,name,strlen(name));
+        else memcpy(state.join.ssid,state.scan.ap[pick].ssid,sizeof(state.join.ssid));
         memcpy(state.join.password,password,strlen(password));
         state.touch_owned=true;
         state.net_event=VL_NET_JOIN;
@@ -249,6 +261,17 @@ bool vl_net_join(uint32_t generation,unsigned pick,const char *password)
     taskEXIT_CRITICAL(&mux);
     if(ok)xTaskNotifyGive(t);
     return ok;
+}
+bool vl_net_join(uint32_t generation,unsigned pick,const char *password)
+{
+    return queue_join(generation,pick,NULL,password);
+}
+bool vl_net_join_named(uint32_t generation,const char *ssid,const char *password)
+{
+    if(!ssid || !ssid[0])return false;
+    for(unsigned i=0;ssid[i];i++)
+        if(i>=VL_WIFI_SSID_BYTES || (unsigned char)ssid[i]<32 || (unsigned char)ssid[i]>126)return false;
+    return queue_join(generation,0,ssid,password);
 }
 bool vl_net_join_leave(bool keep)
 {

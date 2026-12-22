@@ -11,7 +11,7 @@
 /* The scan gate serializes the worker API. IDF event callbacks only publish
  * completion and fence tokens; they do not take locks, scan, connect or draw. */
 ESP_EVENT_DEFINE_BASE(VL_SCAN_FENCE_EVENT);
-enum { FENCE=0, SCAN_NONE=0, SCAN_PASS=1, SCAN_FAIL=2, AP_LIMIT=24 };
+enum { FENCE=0, SCAN_NONE=0, SCAN_PASS=1, SCAN_FAIL=2 };
 static atomic_flag scan_gate=ATOMIC_FLAG_INIT;
 static atomic_bool accept_done;
 static atomic_int done;
@@ -105,8 +105,8 @@ vl_scan_radio_status_t vl_wifi_scan_begin(void)
     /* ESP32-S3 STA has 2.4 GHz only. No directed probe, hidden SSID scan,
      * channel overrides, association, or credential applied during scan. */
     wifi_scan_config_t config={
-        .channel=0,.show_hidden=false,.scan_type=WIFI_SCAN_TYPE_PASSIVE,
-        .scan_time={.passive=160}
+        .channel=0,.show_hidden=false,.scan_type=WIFI_SCAN_TYPE_ACTIVE,
+        .scan_time={.active={.min=120,.max=300},.passive=300}
     };
     deadline=esp_timer_get_time()+10000000LL;
     atomic_store(&done,SCAN_NONE);
@@ -118,40 +118,7 @@ vl_scan_radio_status_t vl_wifi_scan_begin(void)
 end:
     unlock_scan();return ret;
 }
-static unsigned choose(const wifi_ap_record_t *ap,unsigned n,vl_scan_radio_result_t *out,unsigned cap)
-{
-    unsigned used=0;
-    for(unsigned i=0;i<n;i++){
-        const wifi_ap_record_t *a=&ap[i];
-        if(a->authmode!=WIFI_AUTH_WPA2_PSK && a->authmode!=WIFI_AUTH_WPA2_WPA3_PSK && a->authmode!=WIFI_AUTH_WPA3_PSK)continue;
-        if(a->primary<1 || a->primary>14)continue;
-        size_t len=strnlen((const char *)a->ssid,sizeof(a->ssid));
-        if(!len || len>32)continue;
-        bool valid=true;
-        for(size_t j=0;j<len;j++)if(a->ssid[j]<32 || a->ssid[j]==127){valid=false;break;}
-        for(size_t j=len+1;j<sizeof(a->ssid);j++)if(a->ssid[j]){valid=false;break;}
-        if(!valid)continue;
-        unsigned p=0;
-        while(p<used && (out[p].ssid[len] || memcmp(out[p].ssid,a->ssid,len)))p++;
-        if(p<used && out[p].rssi>=a->rssi)continue;
-        if(p==used){
-            if(used<cap)used++;
-            else{
-                p=0;for(unsigned j=1;j<used;j++)if(out[j].rssi<out[p].rssi)p=j;
-                if(out[p].rssi>=a->rssi)continue;
-            }
-        }
-        out[p]=(vl_scan_radio_result_t){.rssi=a->rssi,.channel=a->primary,.security=2};
-        memcpy(out[p].ssid,a->ssid,len);
-    }
-    for(unsigned i=1;i<used;i++){
-        vl_scan_radio_result_t item=out[i];
-        unsigned j=i;
-        while(j && out[j-1].rssi<item.rssi){out[j]=out[j-1];j--;}
-        out[j]=item;
-    }
-    return used;
-}
+#include "vl_wifi_select.inc"
 vl_scan_radio_status_t vl_wifi_scan_take(vl_scan_radio_result_t *out,unsigned cap,unsigned *count)
 {
     if(count)*count=0;
@@ -171,14 +138,16 @@ vl_scan_radio_status_t vl_wifi_scan_take(vl_scan_radio_result_t *out,unsigned ca
         if(finish(false,false))ret=VL_SCAN_RADIO_DONE;
         goto end;
     }
-    wifi_ap_record_t items[AP_LIMIT] = {0};
-    if(n>AP_LIMIT)n=AP_LIMIT;
-    /* Called once per completed scan. Successful get frees the driver's
-     * entire AP list, even if the caller limited the copied records. */
-    bool obtained=esp_wifi_scan_get_ap_records(&n,items)==ESP_OK;
-    unsigned selected=obtained && n<=AP_LIMIT?choose(items,n,out,cap):0;
-    erase(items,sizeof(items));
-    if(finish(false,obtained) && obtained && n<=AP_LIMIT){*count=selected;ret=VL_SCAN_RADIO_DONE;}
+    unsigned selected=0;
+    bool obtained=true;
+    for(unsigned i=0;i<n;i++){
+        wifi_ap_record_t item={0};
+        obtained=esp_wifi_scan_get_ap_record(&item)==ESP_OK;
+        if(obtained)consider(&item,out,cap,&selected);
+        erase(&item,sizeof(item));
+        if(!obtained)break;
+    }
+    if(finish(false,obtained) && obtained){*count=selected;ret=VL_SCAN_RADIO_DONE;}
     else erase(out,cap*sizeof(*out));
 end:
     unlock_scan();return ret;

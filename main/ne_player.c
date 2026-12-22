@@ -66,6 +66,9 @@ static void fetch_picture(void *arg)
 }
 void ne_picture_tick(const mb_view_t *ui)
 {
+#ifdef MB_COMMUNITY
+    return; // Community builds use local artwork only.
+#endif
     if((ui->mini.owner?ui->mini.owner:ui->page)!=NETEASE || ne_episodes(ui->ne.source) ||
        !(ui->mini.locked || (ui->mini.owner && (ui->page==DESKTOP || ui->shade))) ||
        (ui->ne.state!=NE_PLAYING && ui->ne.state!=NE_PAUSED) || ui->ne.cover ||
@@ -242,12 +245,12 @@ static void select_source(unsigned src,unsigned pick,const char *query)
         static const ne_track_t shows[]={
             {.id=1490655988,.title="中文原声 · 第一至三季"},
             {.id=1220178499,.title="英文原声 · 第一至二季"},
-            {.id=1212003627,.title="布鲁伊系列故事"}
+            {.id=1212003627,.title="系列故事"}
         };
         source=src;index_now=0;total=sizeof shows/sizeof shows[0];
         memcpy(songs,shows,sizeof shows);
         publish(NE_LISTS,NULL);
-#ifdef ESP_PLATFORM
+#if defined(ESP_PLATFORM) && !defined(MB_COMMUNITY)
         static const char *const pics[]={
             "https://p1.music.126.net/xh0WSfyl8IT0iET7Ty-vrw==/109951172140209513.jpg",
             "https://p1.music.126.net/XztqltB6FccR1ywgphvkrw==/109951170470018096.jpg",

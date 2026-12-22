@@ -88,8 +88,13 @@ bool mb_mask_visible(const mb_view_t *v)
 
 bool mb_pet_wake_allowed(const mb_view_t *v,bool busy)
 {
+#ifdef MB_COMMUNITY
+    (void)v; (void)busy;
+    return false;
+#else
     return v->role.wake_enabled && !busy && !v->role.preparing &&
            !v->role.greeting && mb_role_can_play(v);
+#endif
 }
 
 void mb_pet_greet(mb_actor_t *a,mb_view_t *v,int64_t now)

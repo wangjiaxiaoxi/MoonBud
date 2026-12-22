@@ -143,6 +143,9 @@ bool ne_cover_draw(uint32_t ticket,unsigned slot,uint16_t *pixels,unsigned strid
 }
 bool ne_cover_fetch(ne_client_t *c,const char *url,uint32_t ticket,unsigned slot)
 {
+#ifdef MB_COMMUNITY
+    return false; // Never fetch external cover graphics in community firmware.
+#endif
     if(slot>NE_TILES || !url)return false;
     int side=slot==NE_TILES?NE_EP_ART:96,bytes=side*side*2;
     const char *host=strstr(url,"://");
